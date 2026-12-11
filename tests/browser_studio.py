@@ -98,6 +98,9 @@ def exercise(page, folder, screenshots):
     second = folder / "same-run-copy.json"
     shutil.copyfile(benchmark, second)
     page.locator("#files").set_input_files([benchmark, second])
+    expect(page.locator("#details")).to_contain_text("no selected boundary")
+    expect(page.locator("#details h2")).to_have_count(0)
+    expect(page.locator("#results")).to_be_hidden()
     expect(page.locator("#benchmarks meter")).to_have_count(6)
     expect(page.locator("#benchmarks")).to_contain_text("4 / 4 (100.0%)")
 

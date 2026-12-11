@@ -180,3 +180,7 @@ kbd { display: inline-block; border: 1px solid var(--line); padding: 0 3px; font
   .tools { gap: 4px; }
 }
 .track-note { padding: 0 20px 10px; color: var(--secondary); font-size: 11px; }
+
+.results .strip button.primary { background: var(--ink); color: var(--paper); font: 600 12px var(--ui); padding: 5px 8px; }
+.bar meter::-webkit-meter-optimum-value { background: var(--accent); }
+.bar meter::-moz-meter-bar { background: var(--accent); }

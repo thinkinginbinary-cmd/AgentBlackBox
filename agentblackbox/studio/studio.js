@@ -180,7 +180,7 @@ function activate(artifact) {
         state.activeEvidence = artifact;
         state.demoFinding = false;
         if (artifact.kind === "report" && !artifact.synthetic) state.reports[0] = artifact;
-        render();
+        view(state.view === "bench" ? "trace" : state.view);
     }
 }
 
@@ -215,7 +215,7 @@ function renderNavigator() {
         const item = button("", () => activate(artifact), "artifact");
         item.setAttribute("aria-current", (state.view === "trace" && artifact === state.trace) ||
             artifact === state.activeEvidence || (state.view === "bench" && artifact.kind === "benchmark"));
-        item.append(node("strong", artifact.name), node("small", kinds[artifact.kind]));
+        item.append(node("strong", artifact.name), node("small", (artifact.synthetic ? "Demo · " : "Imported · ") + kinds[artifact.kind]));
         return item;
     }));
     $("demo").hidden = !demo;
@@ -315,6 +315,10 @@ function renderTrace() {
 }
 
 function renderDetails() {
+    if (state.view === "bench") {
+        put("details", node("p", "Benchmark runs have no selected boundary. Runtime and hardware metadata appear alongside each run.", "meta"));
+        return;
+    }
     const event = state.faultTrack ?? state.trace?.events[state.selected];
     if (!event) {
         put("details", node("p", "Select an interaction to inspect its evidence.", "meta"));
@@ -470,8 +474,7 @@ function renderDemoResults(body) {
     const comparison = node("div", null, "dual");
     comparison.append(resultColumn("Defective agent", demo.defective), resultColumn("Corrected agent", demo.corrected));
     const actions = node("div", null, "result-foot");
-    actions.append(node("span", `Expected: ${JSON.stringify(demo.fixture.scenarios[0].expect.output)} · Synthetic fixture`, "meta"),
-        button("Export regression", exportDemo));
+    actions.append(node("span", `Expected: ${JSON.stringify(demo.fixture.scenarios[0].expect.output)} · Synthetic fixture`, "meta"));
     const cases = node("details");
     cases.append(node("summary", `Experiment results · ${demo.summary.experiments} generated + control`));
     const table = node("table");
@@ -526,11 +529,14 @@ function renderImportedResults(body) {
 }
 
 function renderResults() {
+    $("results").hidden = state.view === "bench";
+    if ($("results").hidden) return;
     const strip = node("div", null, "strip");
     const synthetic = state.demo && !state.activeEvidence &&
         (state.demoFinding || !state.artifacts.some(item => item.kind === "report" && !item.synthetic));
     strip.append(node("span", synthetic ? "Failure microscope" : "Regression evidence"),
-        node("span", synthetic ? "Demo / Engine results" : "Artifact comparison", "meta"));
+        node("span", synthetic || state.activeEvidence?.synthetic ? "Synthetic demo" : "Imported evidence", "meta"));
+    if (synthetic) strip.append(button("Export regression fixture", exportDemo, "primary"));
     const body = node("div", null, "result-body");
     if (synthetic) renderDemoResults(body);
     else {
