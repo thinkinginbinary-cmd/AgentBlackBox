@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use AgentBlackBox in research, please cite this software."
+type: software
+title: AgentBlackBox
+authors:
+  - name: AgentBlackBox contributors
+version: 0.5.0rc1
+license: Apache-2.0
+repository-code: https://github.com/thinkinginbinary-cmd/AgentBlackBox
