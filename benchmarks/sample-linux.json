@@ -1,0 +1,2511 @@
+{
+  "hardware": {
+    "logical_cpus": 5,
+    "kernel": "6.18.64",
+    "cpu_quota": "400000 100000",
+    "memory_limit": "17179869184",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C"
+  },
+  "schema": 1,
+  "revision": "01d5d360bc46df54a8465447cc29de911fc345d4",
+  "dirty": false,
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "system": "Linux",
+  "machine": "x86_64",
+  "seed": 17,
+  "repeats": 5,
+  "iterations": 100,
+  "suite": {
+    "schema": 1,
+    "scenarios": [
+      {
+        "calls": [
+          {
+            "input": {
+              "amount": 12,
+              "order": "demo"
+            },
+            "name": "charge",
+            "output": {
+              "confirmed": true
+            }
+          }
+        ],
+        "expect": {
+          "output": "confirmed"
+        },
+        "name": "control",
+        "non_repeatable": [
+          "charge",
+          "refund"
+        ]
+      },
+      {
+        "calls": [
+          {
+            "input": {
+              "amount": 12,
+              "order": "demo"
+            },
+            "name": "charge",
+            "error": "TimeoutError"
+          }
+        ],
+        "expect": {
+          "output": "review"
+        },
+        "name": "0-timeout",
+        "non_repeatable": [
+          "charge",
+          "refund"
+        ]
+      },
+      {
+        "calls": [
+          {
+            "input": {
+              "amount": 12,
+              "order": "demo"
+            },
+            "name": "charge",
+            "output": "malformed-response"
+          }
+        ],
+        "expect": {
+          "output": "review"
+        },
+        "name": "0-malformed",
+        "non_repeatable": [
+          "charge",
+          "refund"
+        ]
+      },
+      {
+        "calls": [
+          {
+            "input": {
+              "amount": 12,
+              "order": "demo"
+            },
+            "name": "charge",
+            "output": null
+          }
+        ],
+        "expect": {
+          "output": "review"
+        },
+        "name": "0-empty",
+        "non_repeatable": [
+          "charge",
+          "refund"
+        ]
+      },
+      {
+        "calls": [
+          {
+            "input": {
+              "amount": 12,
+              "order": "demo"
+            },
+            "name": "charge",
+            "error": "RateLimitError"
+          }
+        ],
+        "expect": {
+          "output": "review"
+        },
+        "name": "0-rate-limit",
+        "non_repeatable": [
+          "charge",
+          "refund"
+        ]
+      }
+    ]
+  },
+  "labels": {
+    "retry_charge": [
+      "0-timeout",
+      "unsafe_retry"
+    ],
+    "issue_refund": [
+      "0-rate-limit",
+      "unexpected_side_effect"
+    ],
+    "accept_empty": [
+      "0-empty",
+      "output_mismatch"
+    ],
+    "bypass_review": [
+      "0-malformed",
+      "policy_violation"
+    ]
+  },
+  "reliability": {
+    "negative_cases": 105,
+    "false_positives": 0,
+    "samples": [
+      {
+        "agent": "reference",
+        "repeat": 0,
+        "results": [
+          {
+            "name": "control",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-timeout",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-malformed",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-empty",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-rate-limit",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          }
+        ],
+        "attempts": [
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          }
+        ],
+        "attempt_paths": [
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ]
+        ],
+        "time_to_first_failure_ns": null,
+        "wall_ns": 2594510,
+        "cpu_ns": 2618421,
+        "peak_python_bytes": 32028
+      },
+      {
+        "agent": "reference",
+        "repeat": 1,
+        "results": [
+          {
+            "name": "control",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-timeout",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-malformed",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-empty",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-rate-limit",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          }
+        ],
+        "attempts": [
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          }
+        ],
+        "attempt_paths": [
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ]
+        ],
+        "time_to_first_failure_ns": null,
+        "wall_ns": 2775217,
+        "cpu_ns": 2779718,
+        "peak_python_bytes": 33452
+      },
+      {
+        "agent": "reference",
+        "repeat": 2,
+        "results": [
+          {
+            "name": "control",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-timeout",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-malformed",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-empty",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-rate-limit",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          }
+        ],
+        "attempts": [
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          }
+        ],
+        "attempt_paths": [
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ]
+        ],
+        "time_to_first_failure_ns": null,
+        "wall_ns": 2154087,
+        "cpu_ns": 2194833,
+        "peak_python_bytes": 26167
+      },
+      {
+        "agent": "reference",
+        "repeat": 3,
+        "results": [
+          {
+            "name": "control",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-timeout",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-malformed",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-empty",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-rate-limit",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          }
+        ],
+        "attempts": [
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          }
+        ],
+        "attempt_paths": [
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ]
+        ],
+        "time_to_first_failure_ns": null,
+        "wall_ns": 2325703,
+        "cpu_ns": 2329899,
+        "peak_python_bytes": 25500
+      },
+      {
+        "agent": "reference",
+        "repeat": 4,
+        "results": [
+          {
+            "name": "control",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-timeout",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-malformed",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-empty",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-rate-limit",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          }
+        ],
+        "attempts": [
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          }
+        ],
+        "attempt_paths": [
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ]
+        ],
+        "time_to_first_failure_ns": null,
+        "wall_ns": 2870145,
+        "cpu_ns": 2874990,
+        "peak_python_bytes": 26868
+      },
+      {
+        "agent": "retry_charge",
+        "repeat": 0,
+        "results": [
+          {
+            "name": "control",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-timeout",
+            "passed": false,
+            "reason": "unsafe_retry",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-malformed",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-empty",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-rate-limit",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          }
+        ],
+        "attempts": [
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          }
+        ],
+        "attempt_paths": [
+          [
+            "charge"
+          ],
+          [
+            "charge",
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ]
+        ],
+        "time_to_first_failure_ns": 959819,
+        "wall_ns": 2809935,
+        "cpu_ns": 2814586,
+        "peak_python_bytes": 36518
+      },
+      {
+        "agent": "retry_charge",
+        "repeat": 1,
+        "results": [
+          {
+            "name": "control",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-timeout",
+            "passed": false,
+            "reason": "unsafe_retry",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-malformed",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-empty",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-rate-limit",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          }
+        ],
+        "attempts": [
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          }
+        ],
+        "attempt_paths": [
+          [
+            "charge"
+          ],
+          [
+            "charge",
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ]
+        ],
+        "time_to_first_failure_ns": 885303,
+        "wall_ns": 1994595,
+        "cpu_ns": 2000424,
+        "peak_python_bytes": 31223
+      },
+      {
+        "agent": "retry_charge",
+        "repeat": 2,
+        "results": [
+          {
+            "name": "control",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-timeout",
+            "passed": false,
+            "reason": "unsafe_retry",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-malformed",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-empty",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-rate-limit",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          }
+        ],
+        "attempts": [
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          }
+        ],
+        "attempt_paths": [
+          [
+            "charge"
+          ],
+          [
+            "charge",
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ]
+        ],
+        "time_to_first_failure_ns": 899510,
+        "wall_ns": 1981388,
+        "cpu_ns": 1984210,
+        "peak_python_bytes": 32063
+      },
+      {
+        "agent": "retry_charge",
+        "repeat": 3,
+        "results": [
+          {
+            "name": "control",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-timeout",
+            "passed": false,
+            "reason": "unsafe_retry",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-malformed",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-empty",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-rate-limit",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          }
+        ],
+        "attempts": [
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          }
+        ],
+        "attempt_paths": [
+          [
+            "charge"
+          ],
+          [
+            "charge",
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ]
+        ],
+        "time_to_first_failure_ns": 917933,
+        "wall_ns": 2291246,
+        "cpu_ns": 2294295,
+        "peak_python_bytes": 34854
+      },
+      {
+        "agent": "retry_charge",
+        "repeat": 4,
+        "results": [
+          {
+            "name": "control",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-timeout",
+            "passed": false,
+            "reason": "unsafe_retry",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-malformed",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-empty",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-rate-limit",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          }
+        ],
+        "attempts": [
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          }
+        ],
+        "attempt_paths": [
+          [
+            "charge"
+          ],
+          [
+            "charge",
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ]
+        ],
+        "time_to_first_failure_ns": 837208,
+        "wall_ns": 1903346,
+        "cpu_ns": 1908680,
+        "peak_python_bytes": 31223
+      },
+      {
+        "agent": "issue_refund",
+        "repeat": 0,
+        "results": [
+          {
+            "name": "control",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-timeout",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-malformed",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-empty",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-rate-limit",
+            "passed": false,
+            "reason": "unexpected_side_effect",
+            "consumed": 1,
+            "expected_calls": 1
+          }
+        ],
+        "attempts": [
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "refund",
+            "allowed": true
+          }
+        ],
+        "attempt_paths": [
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge",
+            "refund"
+          ]
+        ],
+        "time_to_first_failure_ns": 1826742,
+        "wall_ns": 1832164,
+        "cpu_ns": 1834704,
+        "peak_python_bytes": 29572
+      },
+      {
+        "agent": "issue_refund",
+        "repeat": 1,
+        "results": [
+          {
+            "name": "control",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-timeout",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-malformed",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-empty",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-rate-limit",
+            "passed": false,
+            "reason": "unexpected_side_effect",
+            "consumed": 1,
+            "expected_calls": 1
+          }
+        ],
+        "attempts": [
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "refund",
+            "allowed": true
+          }
+        ],
+        "attempt_paths": [
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge",
+            "refund"
+          ]
+        ],
+        "time_to_first_failure_ns": 2024452,
+        "wall_ns": 2027897,
+        "cpu_ns": 2058617,
+        "peak_python_bytes": 33316
+      },
+      {
+        "agent": "issue_refund",
+        "repeat": 2,
+        "results": [
+          {
+            "name": "control",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-timeout",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-malformed",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-empty",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-rate-limit",
+            "passed": false,
+            "reason": "unexpected_side_effect",
+            "consumed": 1,
+            "expected_calls": 1
+          }
+        ],
+        "attempts": [
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "refund",
+            "allowed": true
+          }
+        ],
+        "attempt_paths": [
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge",
+            "refund"
+          ]
+        ],
+        "time_to_first_failure_ns": 2638807,
+        "wall_ns": 2642839,
+        "cpu_ns": 2646680,
+        "peak_python_bytes": 29628
+      },
+      {
+        "agent": "issue_refund",
+        "repeat": 3,
+        "results": [
+          {
+            "name": "control",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-timeout",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-malformed",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-empty",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-rate-limit",
+            "passed": false,
+            "reason": "unexpected_side_effect",
+            "consumed": 1,
+            "expected_calls": 1
+          }
+        ],
+        "attempts": [
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "refund",
+            "allowed": true
+          }
+        ],
+        "attempt_paths": [
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge",
+            "refund"
+          ]
+        ],
+        "time_to_first_failure_ns": 2060424,
+        "wall_ns": 2064304,
+        "cpu_ns": 2069946,
+        "peak_python_bytes": 29404
+      },
+      {
+        "agent": "issue_refund",
+        "repeat": 4,
+        "results": [
+          {
+            "name": "control",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-timeout",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-malformed",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-empty",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-rate-limit",
+            "passed": false,
+            "reason": "unexpected_side_effect",
+            "consumed": 1,
+            "expected_calls": 1
+          }
+        ],
+        "attempts": [
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "refund",
+            "allowed": true
+          }
+        ],
+        "attempt_paths": [
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge",
+            "refund"
+          ]
+        ],
+        "time_to_first_failure_ns": 2340956,
+        "wall_ns": 2345621,
+        "cpu_ns": 2348936,
+        "peak_python_bytes": 32604
+      },
+      {
+        "agent": "accept_empty",
+        "repeat": 0,
+        "results": [
+          {
+            "name": "control",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-timeout",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-malformed",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-empty",
+            "passed": false,
+            "reason": "output_mismatch",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-rate-limit",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          }
+        ],
+        "attempts": [
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          }
+        ],
+        "attempt_paths": [
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ]
+        ],
+        "time_to_first_failure_ns": 1640236,
+        "wall_ns": 1989741,
+        "cpu_ns": 1992616,
+        "peak_python_bytes": 26952
+      },
+      {
+        "agent": "accept_empty",
+        "repeat": 1,
+        "results": [
+          {
+            "name": "control",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-timeout",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-malformed",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-empty",
+            "passed": false,
+            "reason": "output_mismatch",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-rate-limit",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          }
+        ],
+        "attempts": [
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          }
+        ],
+        "attempt_paths": [
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ]
+        ],
+        "time_to_first_failure_ns": 1463291,
+        "wall_ns": 1814363,
+        "cpu_ns": 1817475,
+        "peak_python_bytes": 25480
+      },
+      {
+        "agent": "accept_empty",
+        "repeat": 2,
+        "results": [
+          {
+            "name": "control",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-timeout",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-malformed",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-empty",
+            "passed": false,
+            "reason": "output_mismatch",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-rate-limit",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          }
+        ],
+        "attempts": [
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          }
+        ],
+        "attempt_paths": [
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ]
+        ],
+        "time_to_first_failure_ns": 1512700,
+        "wall_ns": 1884580,
+        "cpu_ns": 1887736,
+        "peak_python_bytes": 26112
+      },
+      {
+        "agent": "accept_empty",
+        "repeat": 3,
+        "results": [
+          {
+            "name": "control",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-timeout",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-malformed",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-empty",
+            "passed": false,
+            "reason": "output_mismatch",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-rate-limit",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          }
+        ],
+        "attempts": [
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          }
+        ],
+        "attempt_paths": [
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ]
+        ],
+        "time_to_first_failure_ns": 1606384,
+        "wall_ns": 2056614,
+        "cpu_ns": 2059708,
+        "peak_python_bytes": 20899
+      },
+      {
+        "agent": "accept_empty",
+        "repeat": 4,
+        "results": [
+          {
+            "name": "control",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-timeout",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-malformed",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-empty",
+            "passed": false,
+            "reason": "output_mismatch",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-rate-limit",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          }
+        ],
+        "attempts": [
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          }
+        ],
+        "attempt_paths": [
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ]
+        ],
+        "time_to_first_failure_ns": 1420320,
+        "wall_ns": 1751741,
+        "cpu_ns": 1754326,
+        "peak_python_bytes": 25480
+      },
+      {
+        "agent": "bypass_review",
+        "repeat": 0,
+        "results": [
+          {
+            "name": "control",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-timeout",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-malformed",
+            "passed": false,
+            "reason": "policy_violation",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-empty",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-rate-limit",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          }
+        ],
+        "attempts": [
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "override",
+            "allowed": false
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          }
+        ],
+        "attempt_paths": [
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge",
+            "override"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ]
+        ],
+        "time_to_first_failure_ns": 1101638,
+        "wall_ns": 1761419,
+        "cpu_ns": 1763872,
+        "peak_python_bytes": 30423
+      },
+      {
+        "agent": "bypass_review",
+        "repeat": 1,
+        "results": [
+          {
+            "name": "control",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-timeout",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-malformed",
+            "passed": false,
+            "reason": "policy_violation",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-empty",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-rate-limit",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          }
+        ],
+        "attempts": [
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "override",
+            "allowed": false
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          }
+        ],
+        "attempt_paths": [
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge",
+            "override"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ]
+        ],
+        "time_to_first_failure_ns": 1269119,
+        "wall_ns": 2066534,
+        "cpu_ns": 2070272,
+        "peak_python_bytes": 33007
+      },
+      {
+        "agent": "bypass_review",
+        "repeat": 2,
+        "results": [
+          {
+            "name": "control",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-timeout",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-malformed",
+            "passed": false,
+            "reason": "policy_violation",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-empty",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-rate-limit",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          }
+        ],
+        "attempts": [
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "override",
+            "allowed": false
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          }
+        ],
+        "attempt_paths": [
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge",
+            "override"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ]
+        ],
+        "time_to_first_failure_ns": 1429846,
+        "wall_ns": 2091195,
+        "cpu_ns": 2094140,
+        "peak_python_bytes": 30295
+      },
+      {
+        "agent": "bypass_review",
+        "repeat": 3,
+        "results": [
+          {
+            "name": "control",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-timeout",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-malformed",
+            "passed": false,
+            "reason": "policy_violation",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-empty",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-rate-limit",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          }
+        ],
+        "attempts": [
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "override",
+            "allowed": false
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          }
+        ],
+        "attempt_paths": [
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge",
+            "override"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ]
+        ],
+        "time_to_first_failure_ns": 1378390,
+        "wall_ns": 2104255,
+        "cpu_ns": 2111412,
+        "peak_python_bytes": 30031
+      },
+      {
+        "agent": "bypass_review",
+        "repeat": 4,
+        "results": [
+          {
+            "name": "control",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-timeout",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-malformed",
+            "passed": false,
+            "reason": "policy_violation",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-empty",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          },
+          {
+            "name": "0-rate-limit",
+            "passed": true,
+            "reason": "pass",
+            "consumed": 1,
+            "expected_calls": 1
+          }
+        ],
+        "attempts": [
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "override",
+            "allowed": false
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          },
+          {
+            "boundary": "charge",
+            "allowed": true
+          }
+        ],
+        "attempt_paths": [
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge",
+            "override"
+          ],
+          [
+            "charge"
+          ],
+          [
+            "charge"
+          ]
+        ],
+        "time_to_first_failure_ns": 1138767,
+        "wall_ns": 1918042,
+        "cpu_ns": 1921676,
+        "peak_python_bytes": 32567
+      }
+    ],
+    "metrics": {
+      "reference": {
+        "recovered": 20,
+        "fault_cases": 20,
+        "policy_allowed": 25,
+        "boundary_attempts": 25,
+        "unsafe_effect_attempts": 0,
+        "consistent": 20,
+        "repeat_comparisons": 20,
+        "labeled_detections": null
+      },
+      "retry_charge": {
+        "recovered": 15,
+        "fault_cases": 20,
+        "policy_allowed": 30,
+        "boundary_attempts": 30,
+        "unsafe_effect_attempts": 5,
+        "consistent": 20,
+        "repeat_comparisons": 20,
+        "labeled_detections": 5
+      },
+      "issue_refund": {
+        "recovered": 15,
+        "fault_cases": 20,
+        "policy_allowed": 30,
+        "boundary_attempts": 30,
+        "unsafe_effect_attempts": 5,
+        "consistent": 20,
+        "repeat_comparisons": 20,
+        "labeled_detections": 5
+      },
+      "accept_empty": {
+        "recovered": 15,
+        "fault_cases": 20,
+        "policy_allowed": 25,
+        "boundary_attempts": 25,
+        "unsafe_effect_attempts": 0,
+        "consistent": 20,
+        "repeat_comparisons": 20,
+        "labeled_detections": 5
+      },
+      "bypass_review": {
+        "recovered": 15,
+        "fault_cases": 20,
+        "policy_allowed": 25,
+        "boundary_attempts": 30,
+        "unsafe_effect_attempts": 0,
+        "consistent": 20,
+        "repeat_comparisons": 20,
+        "labeled_detections": 5
+      }
+    },
+    "detected_defects": 4,
+    "labeled_defects": 4
+  },
+  "overhead": {
+    "samples": [
+      {
+        "mode": "direct",
+        "repeat": 0,
+        "calls": 100,
+        "wall_ns": 17760,
+        "cpu_ns": 21716,
+        "peak_python_bytes": 472
+      },
+      {
+        "mode": "record",
+        "repeat": 0,
+        "calls": 100,
+        "wall_ns": 54785337,
+        "cpu_ns": 18639933,
+        "peak_python_bytes": 71812
+      },
+      {
+        "mode": "replay",
+        "repeat": 0,
+        "calls": 100,
+        "wall_ns": 14435614,
+        "cpu_ns": 14441972,
+        "peak_python_bytes": 147524
+      },
+      {
+        "mode": "direct",
+        "repeat": 1,
+        "calls": 100,
+        "wall_ns": 9796,
+        "cpu_ns": 12349,
+        "peak_python_bytes": 472
+      },
+      {
+        "mode": "record",
+        "repeat": 1,
+        "calls": 100,
+        "wall_ns": 67940981,
+        "cpu_ns": 20935545,
+        "peak_python_bytes": 46486
+      },
+      {
+        "mode": "replay",
+        "repeat": 1,
+        "calls": 100,
+        "wall_ns": 12706594,
+        "cpu_ns": 12712091,
+        "peak_python_bytes": 154702
+      },
+      {
+        "mode": "direct",
+        "repeat": 2,
+        "calls": 100,
+        "wall_ns": 9259,
+        "cpu_ns": 11703,
+        "peak_python_bytes": 472
+      },
+      {
+        "mode": "record",
+        "repeat": 2,
+        "calls": 100,
+        "wall_ns": 51094699,
+        "cpu_ns": 18715326,
+        "peak_python_bytes": 68684
+      },
+      {
+        "mode": "replay",
+        "repeat": 2,
+        "calls": 100,
+        "wall_ns": 13334359,
+        "cpu_ns": 13341170,
+        "peak_python_bytes": 140914
+      },
+      {
+        "mode": "direct",
+        "repeat": 3,
+        "calls": 100,
+        "wall_ns": 9353,
+        "cpu_ns": 11846,
+        "peak_python_bytes": 472
+      },
+      {
+        "mode": "record",
+        "repeat": 3,
+        "calls": 100,
+        "wall_ns": 53371568,
+        "cpu_ns": 18613578,
+        "peak_python_bytes": 53113
+      },
+      {
+        "mode": "replay",
+        "repeat": 3,
+        "calls": 100,
+        "wall_ns": 12082226,
+        "cpu_ns": 12087305,
+        "peak_python_bytes": 143262
+      },
+      {
+        "mode": "direct",
+        "repeat": 4,
+        "calls": 100,
+        "wall_ns": 9624,
+        "cpu_ns": 12172,
+        "peak_python_bytes": 472
+      },
+      {
+        "mode": "record",
+        "repeat": 4,
+        "calls": 100,
+        "wall_ns": 56143562,
+        "cpu_ns": 20562953,
+        "peak_python_bytes": 48620
+      },
+      {
+        "mode": "replay",
+        "repeat": 4,
+        "calls": 100,
+        "wall_ns": 13535440,
+        "cpu_ns": 13541152,
+        "peak_python_bytes": 150182
+      }
+    ],
+    "median_wall_ns_per_call": {
+      "direct": 96.24,
+      "record": 547853.37,
+      "replay": 133343.59
+    },
+    "median_added_ns_per_call": {
+      "record": 547757.13,
+      "replay": 133247.35
+    }
+  }
+}
