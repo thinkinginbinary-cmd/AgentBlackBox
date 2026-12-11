@@ -1,87 +1,106 @@
 """Explicit boundary recording and offline replay for Python agents."""
-import json
 import os
+from contextlib import contextmanager
 from pathlib import Path
 
+from ._trace import (
+    DEFAULT_MAX_TRACE_BYTES, authenticator, canonical, footer, header,
+    read_events, snapshot,
+)
+
 __version__ = "0.4.0"
+
 
 class Divergence(RuntimeError): pass
 class RecordedFailure(RuntimeError): pass
 class PolicyViolation(RuntimeError): pass
 
-def canonical(value):
-    def check(v):
-        if type(v) is dict:
-            if any(type(k) is not str for k in v):
-                raise TypeError("JSON keys must be strings")
-            for x in v.values(): check(x)
-        elif type(v) is list:
-            for x in v: check(x)
-        elif type(v) not in (str, int, float, bool, type(None)):
-            raise TypeError("Unsupported JSON value")
-    check(value)
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
-def snapshot(value):
-    return json.loads(canonical(value))
-
-def _unique(pairs):
+def _fault_map(faults, count):
     result = {}
-    for k, v in pairs:
-        if k in result: raise ValueError("Duplicate JSON key")
-        result[k] = v
+    if faults is None:
+        return result
+    if type(faults) is not list:
+        raise ValueError("Faults must be a list")
+    for fault in snapshot(faults):
+        if type(fault) is not dict or set(fault) not in ({"seq", "error"}, {"seq", "output"}):
+            raise ValueError("Fault requires one error or output")
+        seq = fault["seq"]
+        if type(seq) is not int or seq not in range(count) or seq in result:
+            raise ValueError("Invalid or duplicate fault sequence")
+        if "error" in fault and type(fault["error"]) is not str:
+            raise ValueError("Invalid fault error")
+        result[seq] = fault
     return result
+
 
 class BlackBox:
     """Single-threaded session. Only wrapped callbacks are intercepted."""
-    def __init__(self, path, mode, *, faults=None, policy=None):
-        if mode not in ("record", "replay"): raise ValueError("Invalid mode")
-        self.mode, self.policy = mode, policy
-        self.cursor = 0
-        self.closed = self.poisoned = self.busy = False
-        self.events = []
-        self.faults = {}
+
+    def __init__(self, path, mode, *, faults=None, policy=None, integrity_key=None,
+                 max_trace_bytes=DEFAULT_MAX_TRACE_BYTES):
+        if mode not in ("record", "replay"):
+            raise ValueError("Invalid mode")
+        if type(max_trace_bytes) is not int or max_trace_bytes <= 0:
+            raise ValueError("max_trace_bytes must be a positive integer")
+        self._initialize(mode, policy)
+        self._mac = authenticator(integrity_key)
         if mode == "record":
-            if faults: raise ValueError("Fault injection requires replay")
-            self.file = os.fdopen(os.open(Path(path), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8")
-            try: self._append({"schema": 1, "type": "header"})
+            if faults:
+                raise ValueError("Fault injection requires replay")
+            fd = os.open(Path(path), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            self.file = os.fdopen(fd, "wb")
+            try:
+                self._append(header(self._mac))
             except BaseException:
                 self.file.close()
                 raise
         else:
             try:
-                with Path(path).open(encoding="utf-8") as file:
-                    records = [json.loads(line, object_pairs_hook=_unique) for line in file]
-                if len(records) < 2 or canonical(records[0]) != canonical({"schema": 1, "type": "header"}) or canonical(records[-1]) != canonical({"type": "end", "count": len(records)-2}):
-                    raise ValueError("Invalid header or footer")
-                for i, e in enumerate(records[1:-1]):
-                    if type(e) is not dict or e.get("type") != "call" or type(e.get("seq")) is not int or e["seq"] != i or type(e.get("name")) is not str or not e["name"]:
-                        raise ValueError("Invalid event")
-                    field = {"ok": "output", "error": "error"}.get(e.get("status"))
-                    if not field or set(e) != {"type", "seq", "name", "input", "status", field} or (field == "error" and type(e[field]) is not str):
-                        raise ValueError("Invalid event payload")
-                    canonical(e)
-                self.events = records[1:-1]
-            except (ValueError, TypeError, UnicodeError) as exc:
+                self.events = read_events(path, self._mac, max_trace_bytes)
+            except (ValueError, TypeError, RecursionError) as exc:
                 raise Divergence("Invalid or incomplete recording") from exc
-            for f in snapshot(faults or []):
-                if type(f) is not dict or set(f) != {"seq", "error"} or type(f["seq"]) is not int or f["seq"] not in range(len(self.events)) or f["seq"] in self.faults or type(f["error"]) is not str:
-                    raise ValueError("Invalid fault specification")
-                self.faults[f["seq"]] = f["error"]
+            self.faults = _fault_map(faults, len(self.events))
+
+    def _initialize(self, mode, policy):
+        self.mode, self.policy = mode, policy
+        self.cursor = 0
+        self.closed = self.poisoned = self.busy = self._entered = False
+        self.events = []
+        self.faults = {}
+
+    @classmethod
+    def _from_validated_calls(cls, calls, policy):
+        """Construct an offline session from already validated, detached suite data."""
+        box = cls.__new__(cls)
+        box._initialize("replay", policy)
+        box.events = [dict(call, seq=i, type="call", status="error" if "error" in call else "ok")
+                      for i, call in enumerate(calls)]
+        return box
 
     def _append(self, event):
-        self.file.write(canonical(event) + "\n")
+        raw = (canonical(event) + "\n").encode("ascii")
+        self.file.write(raw)
         self.file.flush()
         os.fsync(self.file.fileno())
+        if self._mac is not None and event["type"] != "end":
+            self._mac.update(raw)
 
-    def call(self, name, inputs, execute=None):
+    @contextmanager
+    def _boundary(self, name, inputs):
         if self.closed or self.poisoned or self.busy:
             self.poisoned = True
-            raise RuntimeError("Session closed, invalidated, or nested")
+            raise RuntimeError("Session closed, invalidated, or concurrent")
         self.busy = True
         before = self.cursor
         try:
-            return self._call(name, inputs, execute)
+            if type(name) is not str or not name:
+                raise ValueError("Invalid boundary name")
+            inputs = snapshot(inputs)
+            if self.policy is not None and self.policy(name, snapshot(inputs)) is not True:
+                raise PolicyViolation("Policy denied boundary at step %d" % before)
+            self._check_active()
+            yield {"type": "call", "seq": before, "name": name, "input": inputs}
         except RecordedFailure:
             if self.cursor == before:
                 self.poisoned = True
@@ -92,51 +111,69 @@ class BlackBox:
         finally:
             self.busy = False
 
-    def _call(self, name, inputs, execute):
-        if type(name) is not str or not name: raise ValueError("Invalid boundary name")
-        inputs = snapshot(inputs)
-        if self.policy is not None and self.policy(name, snapshot(inputs)) is not True:
-            raise PolicyViolation("Policy denied boundary at step %d" % self.cursor)
-        if self.poisoned: raise RuntimeError("Session invalidated")
-        if self.mode == "replay":
-            if self.cursor >= len(self.events): raise Divergence("Unexpected boundary at step %d" % self.cursor)
-            event = self.events[self.cursor]
-            if event["name"] != name or canonical(event["input"]) != canonical(inputs):
-                raise Divergence("Boundary mismatch at step %d" % self.cursor)
-            self.cursor += 1
-            if event["seq"] in self.faults: raise RecordedFailure(self.faults[event["seq"]])
-            if event["status"] == "error": raise RecordedFailure(event["error"])
-            return snapshot(event["output"])
-        if not callable(execute): raise ValueError("Recording requires callback")
-        event = {"type": "call", "seq": self.cursor, "name": name, "input": inputs}
-        try:
-            result = execute()
-        except Exception as exc:
-            if self.poisoned: raise RuntimeError("Session invalidated") from None
-            error = type(exc).__name__
-            self._append(dict(event, status="error", error=error))
-            self.cursor += 1
-            raise RecordedFailure(error) from None
-        if self.poisoned: raise RuntimeError("Session invalidated")
+    def _check_active(self):
+        if self.poisoned or self.closed:
+            raise RuntimeError("Session invalidated")
+
+    def _replay(self, call):
+        if self.cursor >= len(self.events):
+            raise Divergence("Unexpected boundary at step %d" % self.cursor)
+        event = self.events[self.cursor]
+        if event["name"] != call["name"] or canonical(event["input"]) != canonical(call["input"]):
+            raise Divergence("Boundary mismatch at step %d" % self.cursor)
+        outcome = self.faults.get(self.cursor, event)
+        self.cursor += 1
+        if "error" in outcome:
+            raise RecordedFailure(outcome["error"])
+        return snapshot(outcome["output"])
+
+    def _record_failure(self, event, exc):
+        self._check_active()
+        error = type(exc).__name__
+        self._append(dict(event, status="error", error=error))
+        self.cursor += 1
+        raise RecordedFailure(error) from None
+
+    def _record_result(self, event, result):
+        self._check_active()
         result = snapshot(result)
         self._append(dict(event, status="ok", output=result))
         self.cursor += 1
         return result
 
+    def call(self, name, inputs, execute=None):
+        with self._boundary(name, inputs) as event:
+            if self.mode == "replay":
+                return self._replay(event)
+            if not callable(execute):
+                raise ValueError("Recording requires callback")
+            try:
+                result = execute()
+            except Exception as exc:
+                self._record_failure(event, exc)
+            return self._record_result(event, result)
+
     def __enter__(self):
-        if self.closed: raise RuntimeError("Session closed")
+        if self._entered or self.closed or self.busy:
+            self.poisoned = True
+            raise RuntimeError("Session closed or already entered")
+        self._entered = True
         return self
 
     def __exit__(self, typ, value, tb):
         self.closed = True
-        if self.mode == "record":
-            try:
-                if not self.poisoned and (typ is None or isinstance(value, RecordedFailure)):
-                    self._append({"type": "end", "count": self.cursor})
-                elif typ is None:
-                    raise Divergence("Recording invalidated")
-            finally: self.file.close()
-        elif typ is None or isinstance(value, RecordedFailure):
-            if self.poisoned or self.cursor != len(self.events):
-                raise Divergence("Replay incomplete: consumed %d/%d boundaries" % (self.cursor, len(self.events)))
+        try:
+            if self.busy:
+                self.poisoned = True
+                raise RuntimeError("Finish all boundary calls before closing")
+            if typ is None or isinstance(value, RecordedFailure):
+                if self.poisoned:
+                    raise Divergence("Session invalidated")
+                if self.mode == "record":
+                    self._append(footer(self.cursor, self._mac))
+                elif self.cursor != len(self.events):
+                    raise Divergence("Replay incomplete: consumed %d/%d boundaries" % (self.cursor, len(self.events)))
+        finally:
+            if self.mode == "record":
+                self.file.close()
         return False
