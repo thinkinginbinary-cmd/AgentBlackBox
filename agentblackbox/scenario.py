@@ -1,11 +1,14 @@
 """Portable, data-only scenario contracts with strict, callback-free boundary replay."""
 import argparse
+import asyncio
+from contextlib import contextmanager
 import importlib
 import json
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
-from . import BlackBox, Divergence, PolicyViolation, RecordedFailure, canonical, snapshot, _unique
+from . import BlackBox, Divergence, PolicyViolation, RecordedFailure, canonical, snapshot
+from ._trace import _unique
+from .asyncio import AsyncBlackBox
 
 
 def validate_suite(suite):
@@ -38,53 +41,87 @@ def validate_suite(suite):
     return suite
 
 
-def _write_fixture(path, calls):
-    records = [{"schema": 1, "type": "header"}]
-    for i, c in enumerate(calls):
-        records.append(dict(c, type="call", seq=i, status="error" if "error" in c else "ok"))
-    records.append({"type": "end", "count": len(calls)})
-    with path.open("x", encoding="utf-8") as f:
-        for event in records:
-            f.write(canonical(event) + "\n")
-
-
-def from_recording(path, *, name, expected_output):
+def from_recording(path, *, name, expected_output, integrity_key=None):
     """Generate an editable single-scenario suite from a complete recording."""
-    box = BlackBox(path, "replay")
+    box = BlackBox(path, "replay", integrity_key=integrity_key)
     calls = [{k: snapshot(v) for k, v in e.items() if k in {"name", "input", "output", "error"}} for e in box.events]
     return validate_suite({"schema": 1, "scenarios": [{"name": name, "calls": calls, "expect": {"output": expected_output}}]})
 
 
-def run_suite(suite, agent, *, policy=None):
-    """Run trusted agent(box) against explicit fixtures; no live callback fallback.
+@contextmanager
+def _scenario_case(scenario, session_type, policy, result):
+    calls = scenario["calls"]
+    box = session_type._from_validated_calls(calls, policy)
+    reason = "output_mismatch"
 
-    Fixture data and actual outputs are intentionally excluded from the report.
-    A pass requires complete boundary consumption and canonical output equality.
-    The agent and policy are arbitrary trusted Python code, not sandboxed.
-    """
-    suite = validate_suite(suite)
+    def compare(output):
+        nonlocal reason
+        if canonical(output) == canonical(scenario["expect"]["output"]):
+            reason = "pass"
+
+    try:
+        yield box, compare
+    except Divergence:
+        reason = "divergence"
+    except PolicyViolation:
+        reason = "policy_violation"
+    except RecordedFailure:
+        reason = "unhandled_boundary_failure"
+    except Exception:
+        reason = "agent_error"
+    result.update(name=scenario["name"], passed=reason == "pass", reason=reason,
+                  consumed=box.cursor, expected_calls=len(calls))
+
+
+def _scenarios(suite, agent):
     if not callable(agent):
         raise TypeError("Agent must be callable")
-    results = []
-    for s in suite["scenarios"]:
-        box = None
-        with TemporaryDirectory(prefix="agentblackbox-") as d:
-            path = Path(d) / "fixture.jsonl"
-            _write_fixture(path, s["calls"])
-            try:
-                with BlackBox(path, "replay", policy=policy) as box:
-                    output = agent(box)
-                reason = "pass" if canonical(output) == canonical(s["expect"]["output"]) else "output_mismatch"
-            except Divergence:
-                reason = "divergence"
-            except PolicyViolation:
-                reason = "policy_violation"
-            except RecordedFailure:
-                reason = "unhandled_boundary_failure"
-            except Exception:
-                reason = "agent_error"
-        results.append({"name": s["name"], "passed": reason == "pass", "reason": reason, "consumed": box.cursor if box else 0, "expected_calls": len(s["calls"])})
+    return validate_suite(suite)["scenarios"]
+
+
+def _report(results):
     return {"schema": 1, "passed": all(r["passed"] for r in results), "results": results}
+
+
+def run_suite(suite, agent, *, policy=None):
+    """Run a trusted synchronous agent against each validated offline fixture."""
+    results = []
+    for scenario in _scenarios(suite, agent):
+        result = {}
+        results.append(result)
+        with _scenario_case(scenario, BlackBox, policy, result) as (box, compare):
+            with box:
+                output = agent(box)
+            compare(output)
+    return _report(results)
+
+
+async def run_suite_async(suite, agent, *, policy=None, max_concurrency=1):
+    """Run independent scenarios with bounded concurrency and ordered results."""
+    if type(max_concurrency) is not int or max_concurrency < 1:
+        raise ValueError("max_concurrency must be a positive integer")
+    scenarios = _scenarios(suite, agent)
+    results = [{} for _ in scenarios]
+    pending = iter(zip(scenarios, results))
+
+    async def worker():
+        for scenario, result in pending:
+            with _scenario_case(scenario, AsyncBlackBox, policy, result) as (box, compare):
+                async with box:
+                    output = await agent(box)
+                compare(output)
+
+    if max_concurrency == 1:
+        await worker()
+    else:
+        workers = [asyncio.create_task(worker()) for _ in range(min(max_concurrency, len(scenarios)))]
+        try:
+            await asyncio.gather(*workers)
+        finally:
+            for task in workers:
+                task.cancel()
+            await asyncio.gather(*workers, return_exceptions=True)
+    return _report(results)
 
 
 def load_suite(path):
@@ -96,14 +133,21 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Run strict offline agent reliability scenarios")
     parser.add_argument("suite")
     parser.add_argument("--agent", required=True, help="Trusted Python module:function accepting a BlackBox")
+    parser.add_argument("--async-agent", action="store_true", help="Await the trusted agent for each scenario")
+    parser.add_argument("--jobs", type=int, default=1, help="Maximum concurrent async scenarios (default 1)")
     args = parser.parse_args(argv)
+    if args.jobs < 1 or (args.jobs != 1 and not args.async_agent):
+        parser.error("--jobs must be positive and requires --async-agent for parallel execution")
     try:
         suite = load_suite(args.suite)
         module, sep, function = args.agent.partition(":")
         if not sep or not module or not function:
             raise ValueError("Use module:function")
         agent = getattr(importlib.import_module(module), function)
-        report = run_suite(suite, agent)
+        if args.async_agent:
+            report = asyncio.run(run_suite_async(suite, agent, max_concurrency=args.jobs))
+        else:
+            report = run_suite(suite, agent)
     except Exception as exc:
         print(json.dumps({"passed": False, "error": type(exc).__name__}))
         return 2

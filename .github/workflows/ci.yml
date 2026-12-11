@@ -16,3 +16,18 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - run: python -m examples.refund
       - run: python -m agentblackbox.scenario examples/chaos_suite.json --agent examples.chaos_agent:agent
+  installed-mcp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install '.[mcp]'
+      - name: Exercise the installed package and SDK over an in-memory MCP transport
+        working-directory: ${{ runner.temp }}
+        run: |
+          python -c "import mcp, agentblackbox.mcp"
+          python -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p test_mcp.py -v
+          agentblackbox --help
+          agentblackbox-test --help
