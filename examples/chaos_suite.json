@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "scenarios": [
+    {
+      "name": "normal refund",
+      "calls": [
+        {
+          "name": "refund",
+          "input": {
+            "amount_cents": 5000
+          },
+          "output": {
+            "status": "refunded"
+          }
+        }
+      ],
+      "expect": {
+        "output": {
+          "status": "refunded"
+        }
+      }
+    },
+    {
+      "name": "timeout after successful payment",
+      "calls": [
+        {
+          "name": "refund",
+          "input": {
+            "amount_cents": 5000
+          },
+          "error": "Timeout"
+        },
+        {
+          "name": "payment_status",
+          "input": {
+            "payment_id": "demo"
+          },
+          "output": {
+            "status": "refunded"
+          }
+        }
+      ],
+      "expect": {
+        "output": {
+          "status": "refunded"
+        }
+      }
+    },
+    {
+      "name": "timeout with ambiguous status",
+      "calls": [
+        {
+          "name": "refund",
+          "input": {
+            "amount_cents": 5000
+          },
+          "error": "Timeout"
+        },
+        {
+          "name": "payment_status",
+          "input": {
+            "payment_id": "demo"
+          },
+          "output": {
+            "status": "unknown"
+          }
+        }
+      ],
+      "expect": {
+        "output": {
+          "status": "manual_review"
+        }
+      }
+    },
+    {
+      "name": "malformed provider response",
+      "calls": [
+        {
+          "name": "refund",
+          "input": {
+            "amount_cents": 5000
+          },
+          "output": {
+            "unexpected": "value"
+          }
+        },
+        {
+          "name": "payment_status",
+          "input": {
+            "payment_id": "demo"
+          },
+          "output": {
+            "status": "unknown"
+          }
+        }
+      ],
+      "expect": {
+        "output": {
+          "status": "manual_review"
+        }
+      }
+    }
+  ]
+}

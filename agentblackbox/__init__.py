@@ -3,7 +3,7 @@ import json
 import os
 from pathlib import Path
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 class Divergence(RuntimeError): pass
 class RecordedFailure(RuntimeError): pass
@@ -79,9 +79,12 @@ class BlackBox:
             self.poisoned = True
             raise RuntimeError("Session closed, invalidated, or nested")
         self.busy = True
+        before = self.cursor
         try:
             return self._call(name, inputs, execute)
         except RecordedFailure:
+            if self.cursor == before:
+                self.poisoned = True
             raise
         except BaseException:
             self.poisoned = True

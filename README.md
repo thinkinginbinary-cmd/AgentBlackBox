@@ -23,6 +23,16 @@ with BlackBox("run.jsonl", "replay") as box:
 
 Replay never executes the supplied callback. Boundary name, sequence and canonical JSON inputs must match. Errors become RecordedFailure in both modes. Inject failures with faults=[{"seq": 0, "error": "Timeout"}]. A trusted policy callback must return True to permit each call. Inspect a trace with python -m agentblackbox run.jsonl.
 
+## Chaos scenarios (v0.3)
+
+Run a four-scenario simulated payment incident, including a timeout after a successful refund and a malformed provider response:
+
+    python -m agentblackbox.scenario examples/chaos_suite.json --agent examples.chaos_agent:agent
+
+A scenario is a data-only JSON contract containing the exact expected sequence of boundary calls, each mock output or error, and the final expected agent output. Recovery branches may specify additional mock calls. Every unexpected, missing or mismatched boundary fails the scenario. No wrapped callback executes. Exit codes: 0 all pass, 1 regression, 2 configuration error.
+
+Use `agentblackbox.scenario.from_recording(path, name="incident", expected_output=...)` to convert an existing trace into an editable scenario. Change the mock error/output, add the expected recovery boundaries, then run the suite in CI. Never embed secrets in fixtures. The runner executes trusted local Python code and is not a sandbox.
+
 ## Safety contract
 
 - Explicit synchronous boundaries only; no OS sandbox or whole-agent determinism.
@@ -35,7 +45,7 @@ Replay never executes the supplied callback. Boundary name, sequence and canonic
 
 ## Roadmap
 
-1. Portable reliability scenario contracts and explicit assertions.
+1. Portable reliability scenario contracts and explicit assertions (implemented).
 2. Isolated replay worker and secret-safe fixtures.
 3. MCP and model-provider adapters.
 4. Incident-to-regression CI gate and visual debugging.
