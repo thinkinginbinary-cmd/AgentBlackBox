@@ -187,8 +187,8 @@ def resolve_agent(reference):
     return getattr(importlib.import_module(module), function)
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description="Run strict offline agent reliability scenarios")
+def main(argv=None, *, prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description="Run strict offline agent reliability scenarios")
     parser.add_argument("suite")
     parser.add_argument("--agent", required=True, help="Trusted Python module:function accepting a BlackBox")
     parser.add_argument("--async-agent", action="store_true", help="Await the trusted agent for each scenario")

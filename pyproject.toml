@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agentblackbox"
-version = "0.4.0"
+version = "0.5.0rc1"
 description = "Explicit boundary recording and offline replay for Python agents"
 requires-python = ">=3.10"
 dependencies = []
 readme = "README.md"
 
 [project.scripts]
-agentblackbox = "agentblackbox.__main__:main"
+agentblackbox = "agentblackbox.cli:main"
 agentblackbox-test = "agentblackbox.scenario:main"
 agentblackbox-chaos = "agentblackbox.chaos:main"
 
