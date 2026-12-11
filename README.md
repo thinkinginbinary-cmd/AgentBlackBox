@@ -21,7 +21,13 @@ AgentBlackBox runs locally on Python 3.10+ with zero core runtime dependencies. 
 
 `agentblackbox studio` opens a standalone offline investigation workstation. Load JSONL traces, compare boundaries by sequence, inspect regression outcomes and compare benchmark runs. The built-in checkout demo shows how an unsafe retry becomes an exported, replayable fixture.
 
-![Studio Trace Explorer and Failure Microscope in ivory](docs/studio-images/trace-light.png)
+### Failure Microscope
+
+Turn agent failures into reproducible regression tests. Inspect injected faults, reduce the scenario to a smaller reproducible case, compare defective and corrected behavior, and export a reusable regression fixture.
+
+![Failure Microscope with the charge boundary selected, one retained timeout, and side-by-side results showing that the defective agent fails and the corrected agent passes](docs/studio-images/failure-microscope.png)
+
+*The synthetic checkout demo detects an unsafe payment retry, reduces two injected faults to one, and verifies that the corrected agent passes.*
 
 <details>
 <summary>Time Machine in graphite</summary>
