@@ -109,15 +109,19 @@ Use the same field list with `from_recording` to sanitize an export, including i
 
 ## Isolated scenario replay
 
-Run each scenario in a fresh Python process on POSIX systems with process groups and `waitid` support.
+Run each scenario in a fresh, restricted Linux worker. The host must support Landlock ABI 3 or later (upstream Linux 6.2+) and seccomp filtering, and have `libseccomp.so.2` with Landlock syscall definitions. A container host must permit installing both policies.
 
-    python -m agentblackbox.scenario examples/chaos_suite.json --agent examples.chaos_agent:agent --isolated --timeout 10
+    python -m agentblackbox.scenario examples/chaos_suite.json --agent-root examples --agent chaos_agent:agent --isolated --timeout 10
 
 The runner validates all cases before importing agent code. Each worker gets one case, a temporary working and home directory, and a minimal environment. The parent discards worker stdout and stderr. A timeout or crash fails that case and the suite continues. Reports use `null` for consumed boundaries when the worker could not report a count. The default deadline is 30 seconds per worker. Workers run sequentially, and cleanup signals processes remaining in the worker's process group. Pass `--async-agent` for a coroutine agent.
 
 To replay an authenticated incident, call `from_recording` with the integrity key in the parent, then pass the resulting suite to `agentblackbox.isolation.run_suite_isolated(suite, "my_agent:run", timeout=10)`. The worker receives the fixture. It imports the agent from the caller's working directory or installed packages. Set `agent_root` in the Python API to use another import directory.
 
-Process isolation is intended for trusted local agents. Workers retain the OS user's filesystem and network access. The deadline does not impose memory or disk quotas, and a process that leaves its worker group escapes group cleanup.
+The default Python API and `--isolated` install kernel restrictions before importing the agent. A setup failure reports `worker_restrictions_unavailable` and leaves the agent unexecuted. Use `--agent-root` or `agent_root` to select a narrow directory containing the agent and its fixtures. The worker can read that entire directory, AgentBlackBox and the interpreter's standard and installed package directories. Keep credentials outside those roots. Only the per-case scratch directory permits ordinary file creation, writes and deletion.
+
+The syscall filter denies external sockets, including loopback, UDP and named Unix sockets. A local Unix socket pair supports the asyncio event loop. Process and thread creation, program execution and filesystem metadata changes such as chmod are also denied. Libraries requiring external native resources or additional syscalls may fail inside this profile. Each case inherits only its fixture, report channel and discarded output streams.
+
+These controls limit file contents and side effects. Some path metadata remains observable. Timeouts do not impose memory or disk quotas, and the worker still computes its own report. For trusted code requiring the previous POSIX process-only behavior, explicitly select `--process-only` or `restricted=False`. This mode uses the host user's filesystem and network access.
 
 ## Fault injection and trace debugging
 
@@ -131,7 +135,7 @@ For authenticated traces add `--integrity-key-file /run/secrets/agentblackbox-ke
 
 ## Safety contract
 
-- Explicit synchronous or sequential asynchronous boundaries only; no OS sandbox or whole-agent determinism.
+- Live recording intercepts explicit synchronous or sequential asynchronous boundaries. Restricted Linux replay adds OS-enforced filesystem and network controls.
 - No live fallback during replay. Fault-induced new tool calls fail with divergence.
 - Record mode executes real callbacks; crash between side effect and persistence is possible. No exactly-once guarantee.
 - JSONL is plaintext; never record secrets or commit real customer data. New trace files request owner-only permissions on POSIX. Windows permissions differ.

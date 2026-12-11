@@ -27,7 +27,7 @@ class IsolationTests(unittest.TestCase):
         self.module = self.root / "sample_agent.py"
 
     def execute(self, cases, **options):
-        return run_suite_isolated(cases, "sample_agent:agent", agent_root=self.root, **options)
+        return run_suite_isolated(cases, "sample_agent:agent", agent_root=self.root, restricted=False, **options)
 
     def test_clean_worker_per_case_and_offline_boundary(self):
         self.module.write_text("""
@@ -114,7 +114,7 @@ async def agent(box):
         fixture.write_text(json.dumps(suite({"token": "original credential"})))
         env = dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[1]))
         invocation = subprocess.run([sys.executable, "-m", "agentblackbox.scenario", str(fixture),
-                                     "--agent", "sample_agent:agent", "--async-agent", "--isolated",
+                                     "--agent", "sample_agent:agent", "--async-agent", "--process-only",
                                      "--redact-key", "token"], cwd=self.root, env=env, capture_output=True,
                                     text=True, check=True)
         self.assertTrue(json.loads(invocation.stdout)["passed"])

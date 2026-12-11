@@ -161,22 +161,29 @@ def main(argv=None):
     parser.add_argument("--async-agent", action="store_true", help="Await the trusted agent for each scenario")
     parser.add_argument("--jobs", type=int, default=1, help="Maximum concurrent async scenarios (default 1)")
     parser.add_argument("--redact-key", action="append", default=[], help="Mask this payload field at any depth (repeatable)")
-    parser.add_argument("--isolated", action="store_true", help="Use a fresh POSIX worker process per scenario")
+    workers = parser.add_mutually_exclusive_group()
+    workers.add_argument("--isolated", action="store_true", help="Require filesystem and network restrictions in Linux workers")
+    workers.add_argument("--process-only", action="store_true", help="Run trusted agents with the host user's access")
+    parser.add_argument("--agent-root", help="Agent import directory exposed to workers (default: current directory)")
     parser.add_argument("--timeout", type=float, help="Deadline in seconds per isolated scenario (default 30)")
     args = parser.parse_args(argv)
-    if args.timeout is not None and not args.isolated:
-        parser.error("--timeout requires --isolated")
-    if args.isolated and args.jobs != 1:
+    worker_mode = args.isolated or args.process_only
+    if args.agent_root and not worker_mode:
+        parser.error("--agent-root requires a worker mode")
+    if args.timeout is not None and not worker_mode:
+        parser.error("--timeout requires a worker mode")
+    if worker_mode and args.jobs != 1:
         parser.error("Isolated scenarios run sequentially")
     if args.jobs < 1 or (args.jobs != 1 and not args.async_agent):
         parser.error("--jobs must be positive and requires --async-agent for parallel execution")
     try:
         suite = load_suite(args.suite)
-        if args.isolated:
+        if worker_mode:
             from .isolation import run_suite_isolated
             report = run_suite_isolated(suite, args.agent, async_agent=args.async_agent,
                                        timeout=30 if args.timeout is None else args.timeout,
-                                       redact_keys=args.redact_key)
+                                       redact_keys=args.redact_key, agent_root=args.agent_root,
+                                       restricted=args.isolated)
         else:
             agent = resolve_agent(args.agent)
             if args.async_agent:
