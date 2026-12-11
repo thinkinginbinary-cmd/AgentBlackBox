@@ -33,13 +33,30 @@ A scenario is a data-only JSON contract containing the exact expected sequence o
 
 Use `agentblackbox.scenario.from_recording(path, name="incident", expected_output=...)` to convert an existing trace into an editable scenario. Change the mock error/output, add the expected recovery boundaries, then run the suite in CI. Never embed secrets in fixtures. The runner executes trusted local Python code and is not a sandbox.
 
+## Async agents (v0.4)
+
+```python
+from agentblackbox.asyncio import AsyncBlackBox
+
+async def fetch():
+    return {"status": "ok"}
+
+async def demo():
+    async with AsyncBlackBox("async.jsonl", "record") as box:
+        await box.call("fetch", {}, fetch)
+    async with AsyncBlackBox("async.jsonl", "replay") as box:
+        assert await box.call("fetch", {}) == {"status": "ok"}
+```
+
+Async and sync recordings share the same format. Async sessions support only one in-flight boundary; cancellation or concurrent boundary calls invalidate the recording. Disk IO remains synchronous. Await all calls before exiting the session. The scenario runner still accepts synchronous agents only.
+
 ## Safety contract
 
-- Explicit synchronous boundaries only; no OS sandbox or whole-agent determinism.
+- Explicit synchronous or sequential asynchronous boundaries only; no OS sandbox or whole-agent determinism.
 - No live fallback during replay. Fault-induced new tool calls fail with divergence.
 - Record mode executes real callbacks; crash between side effect and persistence is possible. No exactly-once guarantee.
 - JSONL is plaintext; never record secrets or commit real customer data. New trace files request owner-only permissions on POSIX. Windows permissions differ.
-- No async, nested calls, streaming, concurrent sessions on one instance, encryption or tamper authentication.
+- No parallel boundary execution, nested calls, streaming, concurrent sessions on one instance, encryption or tamper authentication.
 - Exception class names are recorded, not messages. Error type fidelity is not guaranteed.
 - Prototype, not a production security control.
 
