@@ -103,3 +103,7 @@ The projects serve overlapping workflows. The synthetic benchmark above measures
 Replay never invokes wrapped callbacks or fills in missing responses. An unexpected call requires a fixture for that recovery path. Recording executes live callbacks and can fail after an external effect. Traces are plaintext, HMAC authentication is optional, and field redaction leaves free text and unselected fields intact. Review exports before sharing. A session supports one active boundary at a time. Provider adapters accept non-streaming JSON requests and record public SDK response fields. Use trusted agent code with the replay worker restrictions. [Threat model](docs/threat-model.md) · [Security policy](SECURITY.md)
 
 [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md) · [Citation](CITATION.cff)
+
+## Studio
+
+Open the offline investigation workstation with `agentblackbox studio` on the Studio development branch. [Windows setup, usage and screenshots](docs/studio.md)
