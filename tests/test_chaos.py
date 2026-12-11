@@ -109,3 +109,23 @@ class ChaosTests(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 main(args)
             self.assertEqual((root / "suite").read_text(), raw)
+
+    def test_minimize_sanitizes_export_and_keeps_fault_specific_oracle(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = {"name": "control", "calls": [{"name": "charge", "input": {"token": "secret"},
+                                                  "output": "confirmed"}], "expect": {"output": "confirmed"}}
+            failed = copy.deepcopy(base)
+            failed["name"] = "empty"
+            failed["calls"][0]["output"] = None
+            failed["expect"]["output"] = "review"
+            (root / "suite").write_text(json.dumps({"schema": 1, "scenarios": [base, failed]}))
+            (root / "bug.py").write_text('def agent(box): return box.call("charge", {"token": "rotated"})')
+            main(["minimize", str(root / "suite"), "--case", "empty", "--agent", "bug:agent",
+                  "--agent-root", str(root), "--process-only", "--redact-key", "token",
+                  "--output", str(root / "regression")])
+            raw = (root / "regression").read_text()
+            self.assertNotIn("secret", raw)
+            case = json.loads(raw)["scenarios"][0]
+            self.assertEqual(case["expect"]["output"], "review")
+            self.assertIsNone(case["calls"][0]["output"])

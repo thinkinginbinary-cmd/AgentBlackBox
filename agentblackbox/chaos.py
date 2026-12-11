@@ -8,7 +8,8 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from . import canonical, snapshot
-from .scenario import from_recording, load_suite, validate_suite
+from ._redaction import key_set
+from .scenario import _prepare_suite, from_recording, load_suite, validate_suite
 
 
 def _rank(seed, *parts):
@@ -106,9 +107,9 @@ def minimize(control, failing, evaluate, *, budget=64):
     base, case = validate_suite({"schema": 1, "scenarios": [control, failing]})["scenarios"]
     def structure(s):
         return canonical([[c["name"], c["input"]] for c in s["calls"]])
-    if (structure(base) != structure(case) or canonical(base["expect"]) != canonical(case["expect"])
+    if (structure(base) != structure(case)
             or base.get("non_repeatable", []) != case.get("non_repeatable", [])):
-        raise ValueError("Cases must share a boundary sequence and recovery contract")
+        raise ValueError("Cases must share a boundary sequence and effect policy")
 
     def verdict(s):
         report = evaluate({"schema": 1, "scenarios": [snapshot(s)]})
@@ -123,11 +124,16 @@ def minimize(control, failing, evaluate, *, budget=64):
         raise ValueError("Expected a reproducible agent regression")
     runs = 2
     changed = [i for i, c in enumerate(case["calls"]) if canonical(c) != canonical(base["calls"][i])]
+    if not changed:
+        raise ValueError("Expected at least one changed boundary outcome")
     # Repeat until a whole pass makes no progress, reserving one final confirmation.
     complete = False
     while runs < budget - 1:
         progress = False
         for i in changed.copy():
+            if len(changed) == 1:
+                # A fault-specific oracle may differ from the healthy one.
+                break
             if runs >= budget - 1:
                 break
             previous = case["calls"][i]
@@ -148,14 +154,14 @@ def minimize(control, failing, evaluate, *, budget=64):
     if len(case["calls"]) > keep and runs < budget - 1:
         trial = dict(case, calls=case["calls"][:keep])
         runs += 1
-        if verdict(trial) == target:
+        if any(i < keep for i in changed) and verdict(trial) == target:
             case = trial
+    case["name"] = "regression-" + failing["name"]
     if verdict(case) != target:
         raise ValueError("Failure did not reproduce on confirmation")
-    case["name"] = "regression-" + failing["name"]
     return {"schema": 1, "scenarios": [case]}, {
         "reason": target[0], "consumed": target[1], "evaluations": runs + 1,
-        "restored_all_removable": complete and len(case["calls"]) == len(base["calls"]),
+        "restored_all_removable": (complete or len(changed) == 1) and len(case["calls"]) == len(base["calls"]),
         "remaining_mutations": [i for i in changed if i < len(case["calls"])],
     }
 
@@ -209,7 +215,8 @@ def main(argv=None):
             info = {"seed": args.seed, "experiments": len(suite["scenarios"]) - 1}
         else:
             from .isolation import run_suite_isolated
-            cases = {s["name"]: s for s in load_suite(args.suite)["scenarios"]}
+            sanitized = _prepare_suite(load_suite(args.suite), key_set(args.redact_key))
+            cases = {s["name"]: s for s in sanitized["scenarios"]}
             def evaluate(suite):
                 return run_suite_isolated(suite, args.agent, agent_root=args.agent_root,
                                           restricted=not args.process_only, async_agent=args.async_agent,
