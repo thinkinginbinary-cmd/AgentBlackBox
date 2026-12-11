@@ -109,7 +109,7 @@ Use the same field list with `from_recording` to sanitize an export, including i
 
 ## Isolated scenario replay
 
-Run each scenario in a fresh, restricted Linux worker. The host must support Landlock ABI 3 or later (upstream Linux 6.2+) and seccomp filtering, and have `libseccomp.so.2` with Landlock syscall definitions. A container host must permit installing both policies.
+Run each scenario in a fresh, restricted Linux worker. The host must support Landlock ABI 3 or later (upstream Linux 6.2+) and seccomp filtering, and have `libseccomp.so.2` with Landlock syscall definitions. Install Bubblewrap (`bwrap` with `--size` support) in the system path. The host must allow it to create an unprivileged user namespace, a private mount namespace and a bounded tmpfs.
 
     python -m agentblackbox.scenario examples/chaos_suite.json --agent-root examples --agent chaos_agent:agent --isolated --timeout 10
 
@@ -121,7 +121,17 @@ The default Python API and `--isolated` install kernel restrictions before impor
 
 The syscall filter denies external sockets, including loopback, UDP and named Unix sockets. A local Unix socket pair supports the asyncio event loop. Process and thread creation, program execution and filesystem metadata changes such as chmod are also denied. Libraries requiring external native resources or additional syscalls may fail inside this profile. Each case inherits only its fixture, report channel and discarded output streams.
 
-These controls limit file contents and side effects. Some path metadata remains observable. Timeouts do not impose memory or disk quotas, and the worker still computes its own report. For trusted code requiring the previous POSIX process-only behavior, explicitly select `--process-only` or `restricted=False`. This mode uses the host user's filesystem and network access.
+### Worker resource budgets
+
+Each restricted case defaults to **256 MiB of virtual address space** and **64 MiB of scratch file data**. Configure positive integer MiB values with `--memory-mib` and `--disk-mib`, or the `memory_mib` and `disk_mib` arguments to `run_suite_isolated`.
+
+    python -m agentblackbox.scenario examples/chaos_suite.json --agent-root examples --agent chaos_agent:agent --isolated --memory-mib 128 --disk-mib 8
+
+The address-space limit (`RLIMIT_AS`) includes the interpreter, imported libraries and memory mappings. The worker installs it before decoding the fixture and respects tighter inherited limits. Scratch uses a private tmpfs with a shared block quota across files. A per-file length limit also bounds sparse files. The mount disappears when the worker exits, including after a timeout. Scratch pages and kernel metadata are accounted separately from process address space. The parent process and its fixture preparation run outside these per-worker budgets.
+
+An unhandled allocation failure reports `worker_memory_limit`. An unhandled scratch capacity or file-length error reports `worker_disk_limit`. Agents can handle these errors and complete the case. Otherwise the suite records the failure and continues with a fresh budget for the next case. An unavailable confinement backend fails before agent import.
+
+Some path metadata remains observable, and the worker computes its own report. Trusted POSIX process-only replay (`--process-only` or `restricted=False`) uses the host user's filesystem and network access. It accepts an explicit address-space limit per process. Aggregate scratch quotas require restricted mode.
 
 ## Fault injection and trace debugging
 

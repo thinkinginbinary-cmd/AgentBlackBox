@@ -63,7 +63,7 @@ def _prepare_suite(suite, keys):
 
 
 @contextmanager
-def _scenario_case(scenario, session_type, policy, result, keys):
+def _scenario_case(scenario, session_type, policy, result, keys, classify_error=None):
     calls = scenario["calls"]
     box = session_type._from_validated_calls(calls, policy, keys)
     reason = "output_mismatch"
@@ -83,8 +83,8 @@ def _scenario_case(scenario, session_type, policy, result, keys):
         reason = "policy_violation"
     except RecordedFailure:
         reason = "unhandled_boundary_failure"
-    except Exception:
-        reason = "agent_error"
+    except Exception as exc:
+        reason = (classify_error(exc) if classify_error else None) or "agent_error"
     result.update(name=scenario["name"], passed=reason == "pass", reason=reason,
                   consumed=box.cursor, expected_calls=len(calls))
 
@@ -99,6 +99,20 @@ def _report(results):
     return {"schema": 1, "passed": all(r["passed"] for r in results), "results": results}
 
 
+def _run_case(scenario, agent, policy, result, keys, classify_error=None):
+    with _scenario_case(scenario, BlackBox, policy, result, keys, classify_error) as (box, compare):
+        with box:
+            output = agent(box)
+        compare(output)
+
+
+async def _run_async_case(scenario, agent, policy, result, keys, classify_error=None):
+    with _scenario_case(scenario, AsyncBlackBox, policy, result, keys, classify_error) as (box, compare):
+        async with box:
+            output = await agent(box)
+        compare(output)
+
+
 def run_suite(suite, agent, *, policy=None, redact_keys=()):
     """Run a trusted synchronous agent against each validated offline fixture."""
     results = []
@@ -106,10 +120,7 @@ def run_suite(suite, agent, *, policy=None, redact_keys=()):
     for scenario in _scenarios(suite, agent, keys):
         result = {}
         results.append(result)
-        with _scenario_case(scenario, BlackBox, policy, result, keys) as (box, compare):
-            with box:
-                output = agent(box)
-            compare(output)
+        _run_case(scenario, agent, policy, result, keys)
     return _report(results)
 
 
@@ -124,10 +135,7 @@ async def run_suite_async(suite, agent, *, policy=None, max_concurrency=1, redac
 
     async def worker():
         for scenario, result in pending:
-            with _scenario_case(scenario, AsyncBlackBox, policy, result, keys) as (box, compare):
-                async with box:
-                    output = await agent(box)
-                compare(output)
+            await _run_async_case(scenario, agent, policy, result, keys)
 
     if max_concurrency == 1:
         await worker()
@@ -166,8 +174,14 @@ def main(argv=None):
     workers.add_argument("--process-only", action="store_true", help="Run trusted agents with the host user's access")
     parser.add_argument("--agent-root", help="Agent import directory exposed to workers (default: current directory)")
     parser.add_argument("--timeout", type=float, help="Deadline in seconds per isolated scenario (default 30)")
+    parser.add_argument("--memory-mib", type=int, help="Per-worker virtual address space in MiB (isolated default 256)")
+    parser.add_argument("--disk-mib", type=int, help="Aggregate scratch capacity in MiB (isolated default 64)")
     args = parser.parse_args(argv)
     worker_mode = args.isolated or args.process_only
+    if args.disk_mib is not None and not args.isolated:
+        parser.error("--disk-mib requires --isolated")
+    if args.memory_mib is not None and not worker_mode:
+        parser.error("--memory-mib requires a worker mode")
     if args.agent_root and not worker_mode:
         parser.error("--agent-root requires a worker mode")
     if args.timeout is not None and not worker_mode:
@@ -183,7 +197,8 @@ def main(argv=None):
             report = run_suite_isolated(suite, args.agent, async_agent=args.async_agent,
                                        timeout=30 if args.timeout is None else args.timeout,
                                        redact_keys=args.redact_key, agent_root=args.agent_root,
-                                       restricted=args.isolated)
+                                       restricted=args.isolated, memory_mib=args.memory_mib,
+                                       disk_mib=args.disk_mib)
         else:
             agent = resolve_agent(args.agent)
             if args.async_agent:
