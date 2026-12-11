@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0rc1
+
+- Add AgentBlackBox Studio, a standalone offline workstation with trace search, event inspection, sequence-aligned comparisons and benchmark exploration.
+- Add an interactive checkout investigation using actual engine reports, fault reduction and an exportable regression fixture.
+- Support ivory and graphite themes, resizable desktop panes, and keyboard navigation. Imported trace payload values stay out of the event model.
+
 ## 0.5.0rc1
 
 - Add synchronous and asynchronous non-streaming OpenAI Responses, OpenAI Chat Completions and Anthropic Messages adapters.

@@ -4,15 +4,16 @@ Studio is a local workstation for inspecting traces and reliability artifacts. I
 
 ## Launch
 
-From the Studio branch, with Python 3.10 or later installed, run these commands in Windows PowerShell:
+Install the GitHub prerelease wheel in a fresh environment on Windows PowerShell with Python 3.10 or later:
 
 ```powershell
-git clone --branch studio/investigation-workstation https://github.com/thinkinginbinary-cmd/AgentBlackBox.git
-Set-Location AgentBlackBox
 py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install .
+Invoke-WebRequest "https://github.com/thinkinginbinary-cmd/AgentBlackBox/releases/download/v0.6.0rc1/agentblackbox-0.6.0rc1-py3-none-any.whl" -OutFile agentblackbox-0.6.0rc1-py3-none-any.whl
+.\.venv\Scripts\python.exe -m pip install --no-index .\agentblackbox-0.6.0rc1-py3-none-any.whl
 .\.venv\Scripts\python.exe -m agentblackbox studio
 ```
+
+The [release assets](https://github.com/thinkinginbinary-cmd/AgentBlackBox/releases/tag/v0.6.0rc1) include `SHA256SUMS`. Use `Get-FileHash -Algorithm SHA256 .\agentblackbox-0.6.0rc1-py3-none-any.whl` to verify the downloaded wheel before installation.
 
 On macOS or Linux, use `python3 -m venv .venv` and `.venv/bin/python` for the install and launch commands. After installation, the console command is `agentblackbox studio`. Ordinary inspection runs offline. Use `--empty` for a blank workspace or `--no-open --output studio.html` to create a standalone page and open it manually. The destination must be unused. Without `--output`, Studio prints the location of its generated temporary HTML file.
 
@@ -24,7 +25,7 @@ On macOS or Linux, use `python3 -m venv .venv` and `.venv/bin/python` for the in
 4. **Regression evidence** accepts schema-1 fixture JSON and JSON reports from `agentblackbox replay`. Select the reports and a named case to compare pass state, reason and boundary counts. Reports carry the verdict and counts. The fixture panel shows the expected output shape. Use the existing CLI to redact and export an imported fixture.
 5. **Benchmarks** accepts JSON from `agentblackbox benchmark`. Import multiple files to compare latency on a shared linear scale. Check the hardware, runtime and experiment fields before interpreting differences.
 
-Drag the vertical dividers or focus a divider and use Left and Right to resize. Both side panels can collapse. The moon control switches between ivory and graphite. Clear workspace drops the in-memory artifact summaries.
+Drag the vertical dividers or focus a divider and use Left and Right to resize. Both side panels can collapse. Narrow windows stack the panels and hide the resize handles. Pane widths and theme reset when you reload. The moon control switches between ivory and graphite. Clear workspace drops the in-memory artifact summaries.
 
 ## Privacy and limits
 
@@ -32,7 +33,7 @@ Studio renders imported labels as text and discards trace payload values from it
 
 The page has a restrictive content security policy with hash-pinned scripts and styles, no network connections and no live tool or Python execution controls. Studio performs bounded structural inspection. An HMAC footer is recognized and shown as unverified. For authenticity, use `agentblackbox inspect TRACE --integrity-key-file KEY` with the trusted key. The browser parser is for inspection and does not replace Python's strict wire validation.
 
-Studio accepts up to 16 artifacts, 16 MiB per file and 10,000 trace boundaries. The demo export is synthetic. For external fixtures, use the CLI's explicit redaction and export controls. The current release candidate still contains the standalone HTML debugger and existing CLI.
+Studio accepts up to 16 artifacts, 16 MiB per file and 10,000 trace boundaries. The demo export is synthetic. For external fixtures, use the CLI's explicit redaction and export controls. The existing CLI and standalone HTML debugger remain available.
 
 ## Browser verification
 

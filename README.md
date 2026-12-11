@@ -9,20 +9,35 @@ A timeout may mean a payment went through. An empty tool response may look like 
 [![CI](https://github.com/thinkinginbinary-cmd/AgentBlackBox/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/thinkinginbinary-cmd/AgentBlackBox/actions/workflows/ci.yml)
 [![Python 3.10–3.14](https://img.shields.io/badge/Python-3.10%E2%80%933.14-3776ab)](#five-minute-quickstart)
 [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-206b5a)](LICENSE)
-[![Release candidate 0.5.0rc1](https://img.shields.io/badge/release_candidate-0.5.0rc1-375173)](CHANGELOG.md)
+[![Release candidate 0.6.0rc1](https://img.shields.io/badge/release_candidate-0.6.0rc1-375173)](https://github.com/thinkinginbinary-cmd/AgentBlackBox/releases/tag/v0.6.0rc1)
 
-[Quickstart](#five-minute-quickstart) · [API](docs/api.md) · [CLI](docs/cli.md) · [Roadmap](ROADMAP.md) · [Report an issue](https://github.com/thinkinginbinary-cmd/AgentBlackBox/issues/new/choose)
+[Studio](#studio) · [Quickstart](#five-minute-quickstart) · [API](docs/api.md) · [CLI](docs/cli.md) · [Roadmap](ROADMAP.md) · [Report an issue](https://github.com/thinkinginbinary-cmd/AgentBlackBox/issues/new/choose)
 
 <img src="docs/assets/banner.svg" width="600" alt="AgentBlackBox, behavioral fault testing for AI agents">
 
 AgentBlackBox runs locally on Python 3.10+ with zero core runtime dependencies. Linux workers add filesystem and network restrictions plus time, memory and scratch budgets.
+
+## Studio
+
+`agentblackbox studio` opens a standalone offline investigation workstation. Load JSONL traces, compare boundaries by sequence, inspect regression outcomes and compare benchmark runs. The built-in checkout demo shows how an unsafe retry becomes an exported, replayable fixture.
+
+![Studio Trace Explorer and Failure Microscope in ivory](docs/studio-images/trace-light.png)
+
+<details>
+<summary>Time Machine in graphite</summary>
+
+![Studio Time Machine with sequence-aligned tracks and regression results in graphite](docs/studio-images/time-machine-dark.png)
+
+</details>
+
+[Windows wheel installation and Studio guide](docs/studio.md)
 
 ## Five-minute quickstart
 
 Clone the repository, create a fresh virtual environment and run the simulated checkout. On Windows, use `.venv\Scripts\python` in place of `.venv/bin/python`.
 
 ```sh
-git clone https://github.com/thinkinginbinary-cmd/AgentBlackBox.git
+git clone --branch v0.6.0rc1 https://github.com/thinkinginbinary-cmd/AgentBlackBox.git
 cd AgentBlackBox
 python -m venv .venv
 .venv/bin/python -m pip install .
@@ -103,7 +118,3 @@ The projects serve overlapping workflows. The synthetic benchmark above measures
 Replay never invokes wrapped callbacks or fills in missing responses. An unexpected call requires a fixture for that recovery path. Recording executes live callbacks and can fail after an external effect. Traces are plaintext, HMAC authentication is optional, and field redaction leaves free text and unselected fields intact. Review exports before sharing. A session supports one active boundary at a time. Provider adapters accept non-streaming JSON requests and record public SDK response fields. Use trusted agent code with the replay worker restrictions. [Threat model](docs/threat-model.md) · [Security policy](SECURITY.md)
 
 [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md) · [Citation](CITATION.cff)
-
-## Studio
-
-Open the offline investigation workstation with `agentblackbox studio` on the Studio development branch. [Windows setup, usage and screenshots](docs/studio.md)

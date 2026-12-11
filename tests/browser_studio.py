@@ -101,15 +101,27 @@ def exercise(page, folder, screenshots):
     expect(page.locator("#benchmarks meter")).to_have_count(6)
     expect(page.locator("#benchmarks")).to_contain_text("4 / 4 (100.0%)")
 
-    pane = page.get_by_role("separator", name="Resize investigation pane")
-    prior = page.locator(".navigator").bounding_box()["width"]
-    pane.press("ArrowRight")
-    assert page.locator(".navigator").bounding_box()["width"] > prior
-    collapse = page.get_by_role("button", name="Toggle investigation pane")
-    collapse.click()
-    expect(collapse).to_have_attribute("aria-expanded", "false")
-    collapse.click()
-    expect(collapse).to_have_attribute("aria-expanded", "true")
+    for name, panel, key, delta in [
+        ("investigation pane", ".navigator", "ArrowRight", 48),
+        ("event inspector", ".inspector", "ArrowLeft", -48),
+    ]:
+        pane = page.get_by_role("separator", name="Resize " + name)
+        prior = page.locator(panel).bounding_box()["width"]
+        pane.press(key)
+        keyboard_width = page.locator(panel).bounding_box()["width"]
+        assert keyboard_width > prior
+        bounds = pane.bounding_box()
+        x, y = bounds["x"] + bounds["width"] / 2, bounds["y"] + 80
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x + delta, y, steps=5)
+        page.mouse.up()
+        assert page.locator(panel).bounding_box()["width"] > keyboard_width
+        collapse = page.get_by_role("button", name="Toggle " + name)
+        collapse.click()
+        expect(collapse).to_have_attribute("aria-expanded", "false")
+        collapse.click()
+        expect(collapse).to_have_attribute("aria-expanded", "true")
     page.set_viewport_size({"width": 390, "height": 844})
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth"), page.evaluate("""
         [...document.querySelectorAll('body *')].filter(el => el.getBoundingClientRect().right > innerWidth)

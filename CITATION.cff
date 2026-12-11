@@ -4,6 +4,6 @@ type: software
 title: AgentBlackBox
 authors:
   - name: AgentBlackBox contributors
-version: 0.5.0rc1
+version: 0.6.0rc1
 license: Apache-2.0
 repository-code: https://github.com/thinkinginbinary-cmd/AgentBlackBox
