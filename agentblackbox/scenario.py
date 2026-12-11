@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from . import BlackBox, Divergence, PolicyViolation, RecordedFailure, canonical, snapshot
+from ._redaction import key_set, redact
 from ._trace import _unique
 from .asyncio import AsyncBlackBox
 
@@ -41,21 +42,36 @@ def validate_suite(suite):
     return suite
 
 
-def from_recording(path, *, name, expected_output, integrity_key=None):
+def from_recording(path, *, name, expected_output, integrity_key=None, redact_keys=()):
     """Generate an editable single-scenario suite from a complete recording."""
     box = BlackBox(path, "replay", integrity_key=integrity_key)
     calls = [{k: snapshot(v) for k, v in e.items() if k in {"name", "input", "output", "error"}} for e in box.events]
-    return validate_suite({"schema": 1, "scenarios": [{"name": name, "calls": calls, "expect": {"output": expected_output}}]})
+    suite = {"schema": 1, "scenarios": [{"name": name, "calls": calls, "expect": {"output": expected_output}}]}
+    return _prepare_suite(suite, key_set(redact_keys))
+
+
+def _prepare_suite(suite, keys):
+    suite = validate_suite(suite)
+    if keys:
+        for scenario in suite["scenarios"]:
+            for call in scenario["calls"]:
+                call["input"] = redact(call["input"], keys)
+                if "output" in call:
+                    call["output"] = redact(call["output"], keys)
+            scenario["expect"]["output"] = redact(scenario["expect"]["output"], keys)
+    return suite
 
 
 @contextmanager
-def _scenario_case(scenario, session_type, policy, result):
+def _scenario_case(scenario, session_type, policy, result, keys):
     calls = scenario["calls"]
-    box = session_type._from_validated_calls(calls, policy)
+    box = session_type._from_validated_calls(calls, policy, keys)
     reason = "output_mismatch"
 
     def compare(output):
         nonlocal reason
+        if keys:
+            output = redact(snapshot(output), keys)
         if canonical(output) == canonical(scenario["expect"]["output"]):
             reason = "pass"
 
@@ -73,40 +89,42 @@ def _scenario_case(scenario, session_type, policy, result):
                   consumed=box.cursor, expected_calls=len(calls))
 
 
-def _scenarios(suite, agent):
+def _scenarios(suite, agent, keys):
     if not callable(agent):
         raise TypeError("Agent must be callable")
-    return validate_suite(suite)["scenarios"]
+    return _prepare_suite(suite, keys)["scenarios"]
 
 
 def _report(results):
     return {"schema": 1, "passed": all(r["passed"] for r in results), "results": results}
 
 
-def run_suite(suite, agent, *, policy=None):
+def run_suite(suite, agent, *, policy=None, redact_keys=()):
     """Run a trusted synchronous agent against each validated offline fixture."""
     results = []
-    for scenario in _scenarios(suite, agent):
+    keys = key_set(redact_keys)
+    for scenario in _scenarios(suite, agent, keys):
         result = {}
         results.append(result)
-        with _scenario_case(scenario, BlackBox, policy, result) as (box, compare):
+        with _scenario_case(scenario, BlackBox, policy, result, keys) as (box, compare):
             with box:
                 output = agent(box)
             compare(output)
     return _report(results)
 
 
-async def run_suite_async(suite, agent, *, policy=None, max_concurrency=1):
+async def run_suite_async(suite, agent, *, policy=None, max_concurrency=1, redact_keys=()):
     """Run independent scenarios with bounded concurrency and ordered results."""
     if type(max_concurrency) is not int or max_concurrency < 1:
         raise ValueError("max_concurrency must be a positive integer")
-    scenarios = _scenarios(suite, agent)
+    keys = key_set(redact_keys)
+    scenarios = _scenarios(suite, agent, keys)
     results = [{} for _ in scenarios]
     pending = iter(zip(scenarios, results))
 
     async def worker():
         for scenario, result in pending:
-            with _scenario_case(scenario, AsyncBlackBox, policy, result) as (box, compare):
+            with _scenario_case(scenario, AsyncBlackBox, policy, result, keys) as (box, compare):
                 async with box:
                     output = await agent(box)
                 compare(output)
@@ -129,25 +147,42 @@ def load_suite(path):
         return validate_suite(json.load(f, object_pairs_hook=_unique))
 
 
+def resolve_agent(reference):
+    module, sep, function = reference.partition(":")
+    if not sep or not module or not function:
+        raise ValueError("Use module:function")
+    return getattr(importlib.import_module(module), function)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Run strict offline agent reliability scenarios")
     parser.add_argument("suite")
     parser.add_argument("--agent", required=True, help="Trusted Python module:function accepting a BlackBox")
     parser.add_argument("--async-agent", action="store_true", help="Await the trusted agent for each scenario")
     parser.add_argument("--jobs", type=int, default=1, help="Maximum concurrent async scenarios (default 1)")
+    parser.add_argument("--redact-key", action="append", default=[], help="Mask this payload field at any depth (repeatable)")
+    parser.add_argument("--isolated", action="store_true", help="Use a fresh POSIX worker process per scenario")
+    parser.add_argument("--timeout", type=float, help="Deadline in seconds per isolated scenario (default 30)")
     args = parser.parse_args(argv)
+    if args.timeout is not None and not args.isolated:
+        parser.error("--timeout requires --isolated")
+    if args.isolated and args.jobs != 1:
+        parser.error("Isolated scenarios run sequentially")
     if args.jobs < 1 or (args.jobs != 1 and not args.async_agent):
         parser.error("--jobs must be positive and requires --async-agent for parallel execution")
     try:
         suite = load_suite(args.suite)
-        module, sep, function = args.agent.partition(":")
-        if not sep or not module or not function:
-            raise ValueError("Use module:function")
-        agent = getattr(importlib.import_module(module), function)
-        if args.async_agent:
-            report = asyncio.run(run_suite_async(suite, agent, max_concurrency=args.jobs))
+        if args.isolated:
+            from .isolation import run_suite_isolated
+            report = run_suite_isolated(suite, args.agent, async_agent=args.async_agent,
+                                       timeout=30 if args.timeout is None else args.timeout,
+                                       redact_keys=args.redact_key)
         else:
-            report = run_suite(suite, agent)
+            agent = resolve_agent(args.agent)
+            if args.async_agent:
+                report = asyncio.run(run_suite_async(suite, agent, max_concurrency=args.jobs, redact_keys=args.redact_key))
+            else:
+                report = run_suite(suite, agent, redact_keys=args.redact_key)
     except Exception as exc:
         print(json.dumps({"passed": False, "error": type(exc).__name__}))
         return 2

@@ -29,5 +29,6 @@ jobs:
         run: |
           python -c "import mcp, agentblackbox.mcp"
           python -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p test_mcp.py -v
+          python -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p test_isolation.py -v
           agentblackbox --help
           agentblackbox-test --help
