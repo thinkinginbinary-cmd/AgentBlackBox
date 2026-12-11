@@ -501,6 +501,7 @@ function renderImportedResults(body) {
     if (evidence?.kind === "report" && evidence.synthetic) {
         body.append(resultColumn(evidence.name, evidence.results[0]));
     }
+    if (evidence?.synthetic) return;
     if (!reports.length) {
         if (!evidence) body.append(node("p", "Import replay reports or a fixture to inspect regression evidence.", "meta"));
         return;
@@ -536,7 +537,9 @@ function renderResults() {
         (state.demoFinding || !state.artifacts.some(item => item.kind === "report" && !item.synthetic));
     strip.append(node("span", synthetic ? "Failure microscope" : "Regression evidence"),
         node("span", synthetic || state.activeEvidence?.synthetic ? "Synthetic demo" : "Imported evidence", "meta"));
-    if (synthetic) strip.append(button("Export regression fixture", exportDemo, "primary"));
+    if (synthetic || (state.activeEvidence?.synthetic && state.activeEvidence.kind === "fixture")) {
+        strip.append(button("Export regression fixture", exportDemo, "primary"));
+    }
     const body = node("div", null, "result-body");
     if (synthetic) renderDemoResults(body);
     else {
