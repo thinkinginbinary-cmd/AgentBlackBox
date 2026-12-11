@@ -158,3 +158,5 @@ For authenticated traces add `--integrity-key-file /run/secrets/agentblackbox-ke
 Async recording still snapshots JSON values on the event loop. Replay loads the full validated trace into memory. Hostile-code containment, free-text secret detection and model-provider adapters remain open.
 
 License pending maintainer approval. Not yet licensed for public redistribution.
+
+Generate seeded offline failure experiments and reduce a failing case to a portable fixture. [Incident workflow and methodology](docs/chaos-experiments.md)
