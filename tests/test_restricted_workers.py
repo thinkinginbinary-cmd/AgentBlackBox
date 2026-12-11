@@ -95,13 +95,16 @@ class RestrictedWorkerTests(unittest.TestCase):
         readonly.write_text("allowed input")
         (self.root / "helper.py").write_text("result = 'ok'")
         self.run_agent(f"""
+import errno
 from pathlib import Path
 import helper
 def denied(operation):
     try:
         operation()
-    except PermissionError:
-        return
+    except OSError as exc:
+        if exc.errno in (errno.EACCES, errno.EPERM, errno.EROFS):
+            return
+        raise
     raise AssertionError("operation unexpectedly permitted")
 private = Path({str(private)!r})
 source = Path(__file__).with_name("data.txt")
