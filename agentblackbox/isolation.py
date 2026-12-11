@@ -69,6 +69,7 @@ def _worker(report_fd, memory_bytes=0, disk_bytes=0):
     os.set_inheritable(report_fd, False)
     try:
         try:
+            _cap_resource(resource.RLIMIT_CORE, 0)
             if memory_bytes:
                 ceiling = _cap_resource(resource.RLIMIT_AS, memory_bytes)
                 if sys.platform == "linux":
@@ -81,7 +82,10 @@ def _worker(report_fd, memory_bytes=0, disk_bytes=0):
                 volume = os.statvfs(".")
                 if not 0 < volume.f_blocks * volume.f_frsize <= disk_bytes:
                     raise ValueError("Scratch capacity exceeds configured limit")
-        except (OSError, AttributeError, ValueError, OverflowError):
+        except (OSError, AttributeError, ValueError, OverflowError) as exc:
+            if classify_error(exc) == "worker_memory_limit":
+                os.write(report_fd, b'["worker_memory_limit",0]')
+                return
             os.write(report_fd, b'["worker_restrictions_unavailable",0]')
             return
         request = json.load(sys.stdin)
@@ -90,7 +94,10 @@ def _worker(report_fd, memory_bytes=0, disk_bytes=0):
             try:
                 from ._linux_worker import restrict_worker
                 restrict_worker(request["root"], request["site_dirs"])
-            except (OSError, ImportError, AttributeError, ValueError):
+            except (OSError, ImportError, AttributeError, ValueError) as exc:
+                if classify_error(exc) == "worker_memory_limit":
+                    os.write(report_fd, b'["worker_memory_limit",0]')
+                    return
                 os.write(report_fd, b'["worker_restrictions_unavailable",0]')
                 return
             sys.path.extend(request["site_dirs"])
@@ -167,14 +174,21 @@ def _run_worker(request, timeout, memory_bytes, disk_bytes):
                 return "worker_restrictions_unavailable", 0
             raise
         with worker:
+            owns_leader = True
             try:
                 finished = _wait_for_exit(worker.pid, timeout)
+            except ChildProcessError:
+                # An external reaper consumed the leader. Its numeric group ID
+                # may be reused once the last group member exits.
+                owns_leader = False
+                return "worker_error", None
             finally:
-                try:
-                    os.killpg(worker.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-                worker.wait()
+                if owns_leader:
+                    try:
+                        os.killpg(worker.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    worker.wait()
             if not finished:
                 return "worker_timeout", None
             os.set_blocking(worker.stdout.fileno(), False)

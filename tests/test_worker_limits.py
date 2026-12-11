@@ -131,3 +131,29 @@ async def agent(box):
             self.assertEqual([(r["reason"], r["consumed"]) for r in report["results"]],
                              [("worker_memory_limit", 1), ("worker_disk_limit", 1),
                               ("worker_disk_limit", 1), ("pass", 1)])
+
+
+@unittest.skipUnless(sys.platform == "linux", "requires POSIX worker supervision")
+class SupervisorAuditTests(unittest.TestCase):
+    def test_core_limit_and_normal_cleanup(self):
+        with tempfile.TemporaryDirectory() as directory:
+            Path(directory, "agent.py").write_text(
+                'import resource\ndef agent(box):\n'
+                '    assert resource.getrlimit(resource.RLIMIT_CORE) == (0, 0)\n'
+                '    return box.call("which", {})\n'
+            )
+            report = run_suite_isolated(cases("healthy"), "agent:agent", agent_root=directory,
+                                        restricted=False)
+            self.assertTrue(report["passed"], report)
+
+    def test_already_reaped_leader_is_not_signalled(self):
+        from agentblackbox.isolation import _run_worker
+
+        def reap(pid, timeout):
+            os.waitpid(pid, 0)
+            raise ChildProcessError
+
+        request = {"restricted": False, "root": ".", "agent": "unknown:missing"}
+        with patch("agentblackbox.isolation._wait_for_exit", reap), patch("os.killpg") as signal_group:
+            self.assertEqual(_run_worker(request, 2, 0, 0), ("worker_error", None))
+            signal_group.assert_not_called()

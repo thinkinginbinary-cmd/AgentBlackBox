@@ -24,7 +24,8 @@ class WorkerPolicySetupTests(unittest.TestCase):
         with tempfile.TemporaryFile() as report, patch("sys.stdin", io.StringIO(json.dumps(request))):
             with patch("agentblackbox._linux_worker.restrict_worker", side_effect=OSError("unavailable")), \
                     patch("agentblackbox.isolation.resolve_agent") as resolve:
-                _worker(os.dup(report.fileno()))
+                with patch("agentblackbox.isolation._cap_resource"):
+                    _worker(os.dup(report.fileno()))
             resolve.assert_not_called()
             report.seek(0)
             self.assertEqual(json.load(report), ["worker_restrictions_unavailable", 0])
