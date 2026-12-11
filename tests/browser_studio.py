@@ -36,6 +36,9 @@ def exercise(page, folder, screenshots):
     if screenshots:
         page.screenshot(path=screenshots / "time-machine-dark.png")
 
+    page.get_by_role("button", name="Trace explorer").click()
+    expect(page.locator("#details")).to_contain_text("Unsigned · engine validated")
+
     trace_path = folder / "imported.jsonl"
     with BlackBox(trace_path, "record") as box:
         box.call("<em>literal name</em>", {"key": "private-value"}, lambda: {"response": "private-output"})

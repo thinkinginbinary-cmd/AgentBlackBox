@@ -152,6 +152,10 @@ function empty(text) {
 }
 
 function view(name) {
+    if (name !== state.view) {
+        state.faultTrack = null;
+        state.trackSelected = state.selected;
+    }
     state.view = name;
     for (const button of document.querySelectorAll("[data-view]")) {
         const active = button.dataset.view === name;
@@ -395,7 +399,7 @@ function renderTracks() {
             for (let seqIndex = start; seqIndex < Math.min(start + 24, length); seqIndex++) {
                 const event = events[seqIndex];
                 const marker = button(seq(seqIndex), () => {
-                    state.selected = seqIndex;
+                    state.trackSelected = seqIndex;
                     state.faultTrack = {...event, source: demoFault && index === 1
                         ? "Scenario fixture" : state.tracks[index]?.integrity ?? "Engine-validated demo"};
                     render();
@@ -403,7 +407,7 @@ function renderTracks() {
                 }, event?.status === "error" || event?.fault ? "fault" : "");
                 marker.disabled = !event;
                 marker.title = event ? `${event.name} · ${event.fault ?? event.status}` : "Boundary unavailable";
-                marker.setAttribute("aria-pressed", Boolean(event && seqIndex === state.selected));
+                marker.setAttribute("aria-pressed", Boolean(event && seqIndex === state.trackSelected));
                 marker.append(node("span", event ? (event.fault ?? event.name) : "Unavailable"));
                 sequence.append(marker);
             }
