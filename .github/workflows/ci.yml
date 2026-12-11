@@ -11,6 +11,8 @@ jobs:
       matrix:
         python: ['3.10', '3.11', '3.12', '3.13', '3.14']
     steps:
+      - name: Install bounded scratch filesystem launcher
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends bubblewrap
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -21,6 +23,8 @@ jobs:
   installed-mcp:
     runs-on: ubuntu-latest
     steps:
+      - name: Install bounded scratch filesystem launcher
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends bubblewrap
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -33,5 +37,6 @@ jobs:
           python -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p test_mcp.py -v
           python -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p test_isolation.py -v
           python -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p test_restricted_workers.py -v
+          python -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p test_worker_limits.py -v
           agentblackbox --help
           agentblackbox-test --help

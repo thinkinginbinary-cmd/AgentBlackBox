@@ -24,7 +24,8 @@ class WorkerPolicySetupTests(unittest.TestCase):
         with tempfile.TemporaryFile() as report, patch("sys.stdin", io.StringIO(json.dumps(request))):
             with patch("agentblackbox._linux_worker.restrict_worker", side_effect=OSError("unavailable")), \
                     patch("agentblackbox.isolation.resolve_agent") as resolve:
-                _worker(os.dup(report.fileno()))
+                with patch("agentblackbox.isolation._cap_resource"):
+                    _worker(os.dup(report.fileno()))
             resolve.assert_not_called()
             report.seek(0)
             self.assertEqual(json.load(report), ["worker_restrictions_unavailable", 0])
@@ -95,13 +96,16 @@ class RestrictedWorkerTests(unittest.TestCase):
         readonly.write_text("allowed input")
         (self.root / "helper.py").write_text("result = 'ok'")
         self.run_agent(f"""
+import errno
 from pathlib import Path
 import helper
 def denied(operation):
     try:
         operation()
-    except PermissionError:
-        return
+    except OSError as exc:
+        if exc.errno in (errno.EACCES, errno.EPERM, errno.EROFS):
+            return
+        raise
     raise AssertionError("operation unexpectedly permitted")
 private = Path({str(private)!r})
 source = Path(__file__).with_name("data.txt")
