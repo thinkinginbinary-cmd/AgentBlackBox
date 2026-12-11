@@ -48,7 +48,11 @@ async def demo():
         assert await box.call("fetch", {}) == {"status": "ok"}
 ```
 
-Async and sync recordings share the same format. Async sessions support only one in-flight boundary; cancellation or concurrent boundary calls invalidate the recording. Disk IO remains synchronous. Await all calls before exiting the session. Run an async agent with the same fixture format and report using `await run_suite_async(suite, agent)` from `agentblackbox.scenario`, or pass `--async-agent` to the scenario CLI. The runner validates the whole suite up front, replays fixtures in memory, and propagates caller cancellation. To run independent cases concurrently, set `max_concurrency=4` or pass `--async-agent --jobs 4`. Each case gets its own replay session. Reports retain fixture order. Shared agent and policy state must support concurrent invocation when enabled.
+Async and sync recordings share the same format. Async recording opens the trace on context entry or the first direct call. File creation, writes, flushes, fsync and close run off the event loop. Each boundary waits for durable storage before returning. Existing-file errors are raised when the file is opened.
+
+Await each boundary before starting another or exiting the session. If a boundary is cancelled, it drains any active write and invalidates the session. Once normal context exit starts committing the footer, cancellation waits for close and a successful commit leaves a replayable trace. Opening an existing trace for replay still reads and verifies it synchronously.
+
+Run an async agent with the same fixture format and report using `await run_suite_async(suite, agent)` from `agentblackbox.scenario`, or pass `--async-agent` to the scenario CLI. The runner validates the whole suite up front, replays fixtures in memory, and propagates caller cancellation. To run independent cases concurrently, set `max_concurrency=4` or pass `--async-agent --jobs 4`. Each case gets its own replay session. Reports retain fixture order. Shared agent and policy state must support concurrent invocation when enabled.
 
 ## MCP tool calls
 
@@ -87,6 +91,34 @@ Keyed mode requires a schema 2 trace with a valid HMAC-SHA256 over the header, b
 
 The trace reader accepts up to 64 MiB by default. Set `max_trace_bytes` on a replay session to change the limit. Inputs and outputs are plaintext in both formats. Exported scenario suites contain the payloads and have their own trust boundary.
 
+## Secret redaction
+
+Set `redact_keys` on a sync or async session to mask selected JSON object fields at any depth, including objects inside arrays. Matching ignores case. The original field name stays in the document and its entire value becomes the string `[REDACTED]` before writing or authenticating the record.
+
+```python
+fields = {"authorization", "api_key"}
+with BlackBox("masked.jsonl", "record", redact_keys=fields) as box:
+    result = box.call("account", {"authorization": credential}, fetch_account)
+with BlackBox("masked.jsonl", "replay", redact_keys=fields) as box:
+    saved = box.call("account", {"authorization": rotated_credential})
+```
+
+Live code receives the original result. Policies inspect the original inputs in both modes. Replay returns masked outputs and compares masked inputs, so different credential values under the same field match. Keep identity and authorization decisions in the policy or in separate, nonsecret fields.
+
+Use the same field list with `from_recording` to sanitize an export, including its expected agent output. The original file is untouched. Pass `redact_keys` to the suite runner or repeat `--redact-key FIELD` on the CLI to mask fixture inputs, outputs and expected results. Redaction is opt-in and field-based. Free text, boundary names, scenario names, error labels and unselected fields can still carry sensitive data.
+
+## Isolated scenario replay
+
+Run each scenario in a fresh Python process on POSIX systems with process groups and `waitid` support.
+
+    python -m agentblackbox.scenario examples/chaos_suite.json --agent examples.chaos_agent:agent --isolated --timeout 10
+
+The runner validates all cases before importing agent code. Each worker gets one case, a temporary working and home directory, and a minimal environment. The parent discards worker stdout and stderr. A timeout or crash fails that case and the suite continues. Reports use `null` for consumed boundaries when the worker could not report a count. The default deadline is 30 seconds per worker. Workers run sequentially, and cleanup signals processes remaining in the worker's process group. Pass `--async-agent` for a coroutine agent.
+
+To replay an authenticated incident, call `from_recording` with the integrity key in the parent, then pass the resulting suite to `agentblackbox.isolation.run_suite_isolated(suite, "my_agent:run", timeout=10)`. The worker receives the fixture. It imports the agent from the caller's working directory or installed packages. Set `agent_root` in the Python API to use another import directory.
+
+Process isolation is intended for trusted local agents. Workers retain the OS user's filesystem and network access. The deadline does not impose memory or disk quotas, and a process that leaves its worker group escapes group cleanup.
+
 ## Fault injection and trace debugging
 
 To test an unexpected response, pass `faults=[{"seq": 0, "output": {"status": "unknown"}}]` during replay. A fault can replace either a success or failure with one JSON output or one error. The replay engine still enforces policy, matches inputs and requires complete consumption. Use a scenario to define additional calls on a recovery path.
@@ -109,6 +141,6 @@ For authenticated traces add `--integrity-key-file /run/secrets/agentblackbox-ke
 
 ## Remaining engineering limits
 
-Recording performs synchronous durable writes, including on the async API. Trace authentication covers the recording, while agents and policy functions execute as trusted local Python. Isolated worker execution, secret redaction, and model-provider adapters remain open.
+Async recording still snapshots JSON values on the event loop. Replay loads the full validated trace into memory. Hostile-code containment, free-text secret detection and model-provider adapters remain open.
 
 License pending maintainer approval. Not yet licensed for public redistribution.
