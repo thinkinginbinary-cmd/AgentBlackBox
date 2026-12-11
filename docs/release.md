@@ -1,12 +1,12 @@
 # Release procedure
 
-Build the wheel and source archive in a clean checkout with `python -m build`, then run `python -m twine check dist/*`. Install the wheel in an empty virtual environment. Run the quickstart, CLI help and benchmarks from outside the checkout. Check the archive contents, license metadata and SHA-256 digests.
+Build the wheel and source archive in a clean checkout with `python -m build`, then run `python -m twine check dist/*`. Install the wheel in an empty virtual environment. Run the quickstart, CLI help, Studio launch and benchmarks from outside the checkout. Exercise both Studio pane dividers with pointer and keyboard input using the Chromium interaction test. Check the archive contents, license metadata and SHA-256 digests.
 
-After all publication gates pass, attach the validated archives and checksums to the GitHub prerelease. Use the exact validated commit as the tag target and use the release-candidate changelog for notes.
+After CI passes on the merged commit and the Studio review is approved, attach the validated archives and checksums to the GitHub prerelease. Use the exact validated commit as the tag target and use the release-candidate changelog for notes.
 
 ```sh
-gh release create v0.5.0rc1 --target COMMIT --prerelease \
-  --title 'AgentBlackBox v0.5.0rc1' --notes-file docs/releases/v0.5.0rc1.md \
+gh release create v0.6.0rc1 --target COMMIT --prerelease \
+  --title 'AgentBlackBox v0.6.0rc1' --notes-file docs/releases/v0.6.0rc1.md \
   dist/*.whl dist/*.tar.gz dist/SHA256SUMS
 ```
 

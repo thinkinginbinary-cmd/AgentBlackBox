@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@@SCRIPT_HASH@@'; style-src 'sha256-@@STYLE_HASH@@'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>AgentBlackBox Studio</title>
+<style>@@STYLE@@</style>
+</head>
+<body>
+<header class="toolbar">
+  <div class="brand"><svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M0 0h32v32H0z"/><path fill="none" stroke="#fff" stroke-width="1.6" d="M5 17h5l4-8 4 14 4-6h5"/></svg><span>AgentBlackBox <strong>Studio</strong></span></div>
+  <nav class="modes" aria-label="Workspace views">
+    <button data-view="trace" aria-pressed="true">Trace explorer</button>
+    <button data-view="compare" aria-pressed="false">Time machine</button>
+    <button data-view="bench" aria-pressed="false">Benchmarks</button>
+  </nav>
+  <div class="tools">
+    <button id="theme" class="icon" aria-label="Toggle graphite theme" title="Toggle graphite theme"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 15a8 8 0 0 1-10-10 8 8 0 1 0 10 10Z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+    <button id="import" class="primary"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 11V2m-3 3 3-3 3 3M2 9v5h12V9" fill="none" stroke="currentColor" stroke-width="1.4"/></svg> Import files</button>
+    <input id="files" type="file" multiple accept=".jsonl,.json" hidden>
+  </div>
+</header>
+<div class="workbench">
+  <aside class="navigator" aria-label="Investigation artifacts">
+    <div class="strip"><span>Investigation</span><button id="collapse-nav" aria-label="Toggle investigation pane" aria-expanded="true">«</button></div>
+    <div class="nav-body">
+      <div class="workspace-name"><span class="folder-icon" aria-hidden="true">▱</span><strong id="project">Simulated checkout</strong></div>
+      <div class="nav-section"><span>Artifacts</span><span id="artifact-count"></span></div>
+      <div id="artifacts"></div>
+      <div class="nav-footer"><button id="demo">Open checkout demo</button><div id="demo-note">Synthetic data · no external calls</div><button id="clear">Clear workspace</button></div>
+    </div>
+  </aside>
+  <div id="split-nav" class="split" role="separator" aria-label="Resize investigation pane" aria-orientation="vertical" tabindex="0"></div>
+  <main id="workspace">
+    <section class="main-pane" id="trace-view" aria-labelledby="trace-title">
+      <div class="pane-heading"><div><div class="eyeline" id="trace-context">Recording</div><h1 id="trace-title">Trace explorer</h1></div><span class="meta" id="trace-meta"></span></div>
+      <div class="filters">
+        <label class="search"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4" fill="none" stroke="currentColor"/><path d="m10 10 4 4" stroke="currentColor"/></svg><input id="search" type="search" placeholder="Filter boundaries" aria-label="Filter boundaries"></label>
+        <label><span class="sr-only">Outcome filter</span><select id="status"><option value="all">All outcomes</option><option value="ok">Successful</option><option value="error">Errors</option></select></label>
+      </div>
+      <div id="timeline"></div>
+      <div id="events"></div>
+    </section>
+    <section class="main-pane" id="compare-view" hidden><div class="pane-heading"><div><div class="eyeline">Execution comparison</div><h1>Time machine</h1></div><span class="meta">Sequence aligned</span></div><div id="tracks"></div></section>
+    <section class="main-pane" id="bench-view" hidden><div class="pane-heading"><div><div class="eyeline">Measured overhead</div><h1>Benchmark explorer</h1></div></div><div id="benchmarks"></div></section>
+    <section class="results" id="results" aria-label="Regression evidence"></section>
+  </main>
+  <div id="split-inspector" class="split" role="separator" aria-label="Resize event inspector" aria-orientation="vertical" tabindex="0"></div>
+  <aside class="inspector" aria-label="Event inspector">
+    <div class="strip"><span>Event inspector</span><button id="collapse-inspector" aria-label="Toggle event inspector" aria-expanded="true">»</button></div>
+    <div id="details"></div>
+  </aside>
+</div>
+<footer class="statusbar"><span><i></i> Offline workspace</span><span id="message" role="status">Payloads hidden</span><span><kbd>↑</kbd><kbd>↓</kbd> Navigate <kbd>/</kbd> Filter</span></footer>
+<script id="demo-data" type="application/json">@@DATA@@</script>
+<script>@@SCRIPT@@</script>
+</body>
+</html>

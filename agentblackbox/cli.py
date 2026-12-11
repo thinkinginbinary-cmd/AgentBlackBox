@@ -12,6 +12,7 @@ _COMMANDS = {
     "export": "Export one sanitized scenario for CI",
     "benchmark": "Run the built-in offline reliability benchmark",
     "demo": "Reproduce and fix a simulated payment retry",
+    "studio": "Open the offline visual reliability workstation",
 }
 
 
@@ -90,6 +91,9 @@ def main(argv=None):
     if command == "benchmark":
         from ._benchmark_cli import main as benchmark
         return benchmark(args)
+    if command == "studio":
+        from .studio import main as studio
+        return studio(args)
     if command == "demo":
         from ._demo import main as demo
         return demo(args)
