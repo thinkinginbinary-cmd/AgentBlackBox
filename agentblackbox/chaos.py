@@ -180,8 +180,8 @@ def _write_new(path, data):
         os.unlink(tmp.name)
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description="Generate and reduce offline reliability experiments")
+def main(argv=None, *, prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description="Generate and reduce offline reliability experiments")
     commands = parser.add_subparsers(dest="command", required=True)
     gen = commands.add_parser("generate")
     gen.add_argument("recording")

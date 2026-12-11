@@ -9,7 +9,7 @@ from ._trace import (
     read_events, snapshot,
 )
 
-__version__ = "0.4.0"
+__version__ = "0.5.0rc1"
 
 
 class Divergence(RuntimeError): pass
