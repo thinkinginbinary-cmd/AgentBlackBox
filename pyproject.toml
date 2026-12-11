@@ -13,6 +13,7 @@ readme = "README.md"
 [project.scripts]
 agentblackbox = "agentblackbox.__main__:main"
 agentblackbox-test = "agentblackbox.scenario:main"
+agentblackbox-chaos = "agentblackbox.chaos:main"
 
 [tool.setuptools.packages.find]
 include = ["agentblackbox*"]

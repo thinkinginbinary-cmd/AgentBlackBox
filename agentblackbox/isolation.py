@@ -24,7 +24,7 @@ _BOOT = (
     "import sys; sys.path.insert(len(sys.path) if sys.flags.no_site else 0, sys.argv[1]); "
     "from agentblackbox.isolation import _worker_main; _worker_main()"
 )
-_REASONS = {"pass", "agent_error", "policy_violation", "unhandled_boundary_failure",
+_REASONS = {"pass", "unsafe_retry", "unexpected_side_effect", "agent_error", "policy_violation", "unhandled_boundary_failure",
             "divergence", "output_mismatch", "agent_load_error", "worker_restrictions_unavailable",
             "worker_memory_limit", "worker_disk_limit"}
 _MIB = 1024 * 1024

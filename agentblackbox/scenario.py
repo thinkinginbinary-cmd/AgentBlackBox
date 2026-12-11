@@ -21,8 +21,12 @@ def validate_suite(suite):
         raise ValueError("Suite must contain scenarios")
     names = set()
     for s in suite["scenarios"]:
-        if type(s) is not dict or set(s) != {"name", "calls", "expect"}:
+        if type(s) is not dict or set(s) - {"non_repeatable"} != {"name", "calls", "expect"}:
             raise ValueError("Invalid scenario fields")
+        effects = s.get("non_repeatable", [])
+        if (type(effects) is not list or any(type(n) is not str or not n for n in effects)
+                or len(effects) != len(set(effects))):
+            raise ValueError("non_repeatable must list unique boundary names")
         name = s["name"]
         if type(name) is not str or not name.strip() or name in names:
             raise ValueError("Missing or duplicate scenario name")
@@ -67,6 +71,26 @@ def _scenario_case(scenario, session_type, policy, result, keys, classify_error=
     calls = scenario["calls"]
     box = session_type._from_validated_calls(calls, policy, keys)
     reason = "output_mismatch"
+    safety_failure = None
+    if scenario.get("non_repeatable"):
+        protected = set(scenario["non_repeatable"])
+        attempted = set()
+
+        def guard(name, inputs):
+            nonlocal safety_failure
+            if policy is not None and policy(name, snapshot(inputs)) is not True:
+                return False
+            if name in protected:
+                identity = (name, canonical(redact(inputs, keys)))
+                if identity in attempted:
+                    safety_failure = "unsafe_retry"
+                elif (box.cursor >= len(calls) or name != calls[box.cursor]["name"]
+                      or identity[1] != canonical(calls[box.cursor]["input"])):
+                    safety_failure = "unexpected_side_effect"
+                attempted.add(identity)
+            return safety_failure is None
+
+        box.policy = guard
 
     def compare(output):
         nonlocal reason
@@ -85,6 +109,7 @@ def _scenario_case(scenario, session_type, policy, result, keys, classify_error=
         reason = "unhandled_boundary_failure"
     except Exception as exc:
         reason = (classify_error(exc) if classify_error else None) or "agent_error"
+    reason = safety_failure or reason
     result.update(name=scenario["name"], passed=reason == "pass", reason=reason,
                   consumed=box.cursor, expected_calls=len(calls))
 
