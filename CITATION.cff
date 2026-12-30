@@ -1,7 +1,7 @@
 cff-version: 1.2.0
-message: "If you use AgentBlackBox in research, please cite this software."
+message: "If you use Ghoststar in research, please cite this software."
 type: software
-title: AgentBlackBox
+title: Ghoststar
 authors:
   - name: AgentBlackBox contributors
 version: 0.6.0rc1

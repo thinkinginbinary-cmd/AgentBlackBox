@@ -5,8 +5,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from agentblackbox import BlackBox
-from agentblackbox.__main__ import main
+from ghoststar import Ghoststar
+from ghoststar.__main__ import main
 
 
 class DebuggerTests(unittest.TestCase):
@@ -19,7 +19,7 @@ class DebuggerTests(unittest.TestCase):
         self.key.write_bytes(bytes(range(32)))
 
     def trace(self, path, output):
-        with BlackBox(path, "record", integrity_key=self.key.read_bytes()) as box:
+        with Ghoststar(path, "record", integrity_key=self.key.read_bytes()) as box:
             box.call("<script>boundary</script>", {"sensitive-input": 32}, lambda: output)
 
     def test_private_offline_html_and_comparison(self):

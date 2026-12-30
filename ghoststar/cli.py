@@ -17,10 +17,10 @@ _COMMANDS = {
 
 
 def _inspect(argv):
-    from . import BlackBox, Divergence
+    from . import Ghoststar, Divergence
     from .debugger import write_debugger
 
-    parser = argparse.ArgumentParser(prog="agentblackbox inspect", description="Validate and inspect a recording without printing payloads")
+    parser = argparse.ArgumentParser(prog="ghoststar inspect", description="Validate and inspect a recording without printing payloads")
     parser.add_argument("recording")
     parser.add_argument("--integrity-key-file", type=Path, help="Read the raw HMAC key from a file")
     parser.add_argument("--html", type=Path, help="Create a local HTML trace debugger at a new path")
@@ -30,9 +30,9 @@ def _inspect(argv):
         parser.error("--compare requires --html")
     try:
         key = args.integrity_key_file.read_bytes() if args.integrity_key_file else None
-        box = BlackBox(args.recording, "replay", integrity_key=key)
+        box = Ghoststar(args.recording, "replay", integrity_key=key)
         if args.html:
-            baseline = BlackBox(args.compare, "replay", integrity_key=key).events if args.compare else None
+            baseline = Ghoststar(args.compare, "replay", integrity_key=key).events if args.compare else None
             write_debugger(box.events, args.html, baseline=baseline)
         else:
             for event in box.events:
@@ -49,7 +49,7 @@ def _export(argv):
     from .chaos import _write_new
     from .scenario import _prepare_suite, load_suite
 
-    parser = argparse.ArgumentParser(prog="agentblackbox export", description=_COMMANDS["export"])
+    parser = argparse.ArgumentParser(prog="ghoststar export", description=_COMMANDS["export"])
     parser.add_argument("suite")
     parser.add_argument("--case", required=True)
     parser.add_argument("--output", type=Path, required=True)
@@ -72,7 +72,7 @@ def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv or argv[0] in {"-h", "--help"}:
         parser = argparse.ArgumentParser(description="Record, replay and test observable agent behavior",
-                                         epilog="Run agentblackbox COMMAND --help for command options.")
+                                         epilog="Run ghoststar COMMAND --help for command options.")
         commands = parser.add_subparsers(dest="command")
         for command, description in _COMMANDS.items():
             commands.add_parser(command, help=description)
@@ -82,10 +82,10 @@ def main(argv=None):
     command, *args = argv
     if command == "replay":
         from .scenario import main as replay
-        return replay(args, prog="agentblackbox replay")
+        return replay(args, prog="ghoststar replay")
     if command in {"generate", "minimize"}:
         from .chaos import main as chaos
-        return chaos([command, *args], prog="agentblackbox")
+        return chaos([command, *args], prog="ghoststar")
     if command == "export":
         return _export(args)
     if command == "benchmark":

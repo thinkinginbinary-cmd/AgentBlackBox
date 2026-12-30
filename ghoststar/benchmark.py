@@ -5,7 +5,7 @@ import tracemalloc
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from . import BlackBox
+from . import Ghoststar
 from .scenario import run_suite, validate_suite
 
 
@@ -99,10 +99,10 @@ def measure_overhead(*, iterations=100, repeats=5):
         for repeat in range(repeats):
             path = Path(directory, str(repeat))
             def recorded():
-                with BlackBox(path, "record") as box:
+                with Ghoststar(path, "record") as box:
                     return sum(box.call("lookup", {}, tool) for _ in range(iterations))
             def replayed():
-                with BlackBox(path, "replay") as box:
+                with Ghoststar(path, "replay") as box:
                     return sum(box.call("lookup", {}) for _ in range(iterations))
             for mode, operation in (("direct", direct), ("record", recorded), ("replay", replayed)):
                 result, sample = _measure(operation)

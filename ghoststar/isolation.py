@@ -22,7 +22,7 @@ from .scenario import _prepare_suite, _report, _run_async_case, _run_case, resol
 # Load this copy of the runner before making the explicit agent root importable.
 _BOOT = (
     "import sys; sys.path.insert(len(sys.path) if sys.flags.no_site else 0, sys.argv[1]); "
-    "from agentblackbox.isolation import _worker_main; _worker_main()"
+    "from ghoststar.isolation import _worker_main; _worker_main()"
 )
 _REASONS = {"pass", "unsafe_retry", "unexpected_side_effect", "agent_error", "policy_violation", "unhandled_boundary_failure",
             "divergence", "output_mismatch", "agent_load_error", "worker_restrictions_unavailable",
@@ -152,7 +152,7 @@ def _fixture_input(request, workdir):
 
 
 def _run_worker(request, timeout, memory_bytes, disk_bytes):
-    with TemporaryDirectory(prefix="agentblackbox-") as workdir, _fixture_input(request, workdir) as fixture:
+    with TemporaryDirectory(prefix="ghoststar-") as workdir, _fixture_input(request, workdir) as fixture:
         command = [sys.executable, "-I", "-B", "-c", _BOOT, str(Path(__file__).resolve().parent.parent),
                    str(memory_bytes), str(disk_bytes)]
         if request["restricted"]:

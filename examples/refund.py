@@ -1,6 +1,6 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from agentblackbox import BlackBox, RecordedFailure
+from ghoststar import Ghoststar, RecordedFailure
 
 def agent(box, payment):
     try:
@@ -14,9 +14,9 @@ def tripwire():
 if __name__ == "__main__":
     with TemporaryDirectory() as d:
         trace = Path(d) / "incident.jsonl"
-        with BlackBox(trace, "record") as box:
+        with Ghoststar(trace, "record") as box:
             print("record:", agent(box, lambda: {"status": "refunded"}))
-        with BlackBox(trace, "replay") as box:
+        with Ghoststar(trace, "replay") as box:
             print("replay:", agent(box, tripwire))
-        with BlackBox(trace, "replay", faults=[{"seq": 0, "error": "Timeout"}]) as box:
+        with Ghoststar(trace, "replay", faults=[{"seq": 0, "error": "Timeout"}]) as box:
             print("fault:", agent(box, tripwire))

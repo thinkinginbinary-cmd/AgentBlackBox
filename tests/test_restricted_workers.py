@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from agentblackbox.isolation import _worker, run_suite_isolated
+from ghoststar.isolation import _worker, run_suite_isolated
 
 
 SUITE = {"schema": 1, "scenarios": [
@@ -22,9 +22,9 @@ class WorkerPolicySetupTests(unittest.TestCase):
     def test_setup_failure_reports_before_resolving_agent(self):
         request = {"restricted": True, "root": "/unused", "site_dirs": []}
         with tempfile.TemporaryFile() as report, patch("sys.stdin", io.StringIO(json.dumps(request))):
-            with patch("agentblackbox._linux_worker.restrict_worker", side_effect=OSError("unavailable")), \
-                    patch("agentblackbox.isolation.resolve_agent") as resolve:
-                with patch("agentblackbox.isolation._cap_resource"):
+            with patch("ghoststar._linux_worker.restrict_worker", side_effect=OSError("unavailable")), \
+                    patch("ghoststar.isolation.resolve_agent") as resolve:
+                with patch("ghoststar.isolation._cap_resource"):
                     _worker(os.dup(report.fileno()))
             resolve.assert_not_called()
             report.seek(0)
@@ -36,7 +36,7 @@ class WorkerPolicySetupTests(unittest.TestCase):
         # channel as well as network and named UNIX socket construction.
         source = """
 import asyncio, socket
-from agentblackbox._linux_worker import _libseccomp, _restrict_syscalls
+from ghoststar._linux_worker import _libseccomp, _restrict_syscalls
 try:
     lib = _libseccomp()
 except OSError:
@@ -57,7 +57,7 @@ async def wake():
 asyncio.run(wake())
 """
         check = subprocess.run([sys.executable, "-c", source], capture_output=True, text=True, timeout=10)
-        if check.returncode == 77 and not os.environ.get("ABB_REQUIRE_RESTRICTED_WORKERS"):
+        if check.returncode == 77 and not os.environ.get("GHOSTSTAR_REQUIRE_RESTRICTED_WORKERS"):
             self.skipTest("libseccomp.so.2 unavailable")
         self.assertEqual(check.returncode, 0, check.stderr)
 
@@ -70,7 +70,7 @@ class RestrictedWorkerTests(unittest.TestCase):
             Path(directory, "probe.py").write_text('def agent(box): return box.call("read", {})')
             report = run_suite_isolated(SUITE, "probe:agent", agent_root=directory)
         reason = report["results"][0]["reason"]
-        if reason == "worker_restrictions_unavailable" and not os.environ.get("ABB_REQUIRE_RESTRICTED_WORKERS"):
+        if reason == "worker_restrictions_unavailable" and not os.environ.get("GHOSTSTAR_REQUIRE_RESTRICTED_WORKERS"):
             raise unittest.SkipTest("Host cannot enforce Landlock ABI 3 and seccomp")
         if not report["passed"]:
             raise AssertionError(f"Restricted worker preflight failed: {reason}")
@@ -146,7 +146,7 @@ async def agent(box):
 """)
         fixture = self.parent / "suite.json"
         fixture.write_text(json.dumps(SUITE))
-        run = subprocess.run([sys.executable, "-m", "agentblackbox.scenario", str(fixture),
+        run = subprocess.run([sys.executable, "-m", "ghoststar.scenario", str(fixture),
                               "--agent", "sample:agent", "--agent-root", str(self.root),
                               "--isolated", "--async-agent"], capture_output=True, text=True, timeout=15)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)

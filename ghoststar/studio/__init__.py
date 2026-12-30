@@ -14,7 +14,7 @@ from ..scenario import load_suite, run_suite
 
 
 def _demo_data():
-    with TemporaryDirectory(prefix="abb-studio-demo-") as directory:
+    with TemporaryDirectory(prefix="ghoststar-studio-demo-") as directory:
         root = Path(directory) / "checkout"
         summary = _demo.demonstrate(root)
         suite = load_suite(root / "experiments.json")
@@ -50,7 +50,7 @@ def write_studio(destination, *, demo=True):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="agentblackbox studio", description=__doc__)
+    parser = argparse.ArgumentParser(prog="ghoststar studio", description=__doc__)
     parser.add_argument("--output", type=Path, help="Write Studio to a new HTML file")
     parser.add_argument("--no-open", action="store_true", help="Print the local path without opening a browser")
     parser.add_argument("--empty", action="store_true", help="Start without the synthetic demo")
@@ -58,7 +58,7 @@ def main(argv=None):
     try:
         path = args.output
         if path is None:
-            path = Path(mkdtemp(prefix="agentblackbox-studio-")) / "studio.html"
+            path = Path(mkdtemp(prefix="ghoststar-studio-")) / "studio.html"
         write_studio(path, demo=not args.empty)
         print(path.resolve())
         if not args.no_open and not webbrowser.open(path.resolve().as_uri()):

@@ -1,6 +1,6 @@
 import unittest
 
-from agentblackbox.benchmark import measure_agents, measure_overhead
+from ghoststar.benchmark import measure_agents, measure_overhead
 from benchmarks.run import AGENTS, DEFECTS, corpus
 
 

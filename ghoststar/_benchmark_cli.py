@@ -7,8 +7,8 @@ import platform
 import subprocess
 import sys
 
-from agentblackbox.benchmark import measure_agents, measure_overhead
-from agentblackbox.chaos import generate, _write_new
+from ghoststar.benchmark import measure_agents, measure_overhead
+from ghoststar.chaos import generate, _write_new
 from . import _benchmark_agents as agents, __version__
 
 
@@ -44,7 +44,7 @@ def _source_revision():
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="agentblackbox benchmark", description=__doc__)
+    parser = argparse.ArgumentParser(prog="ghoststar benchmark", description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--seed", type=int, default=17)
     parser.add_argument("--repeats", type=int, default=5)

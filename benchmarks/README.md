@@ -1,6 +1,6 @@
 # Offline reliability benchmark
 
-Run `python -m benchmarks.run --output /tmp/agentblackbox-measurements.json` from a clean checkout. This synthetic corpus measures observable decisions at a payment boundary. It requires no provider, network access or API key. The control expects confirmation. Four one-fault cases expect human review after a timeout, rate limit, malformed result or empty result. The independent labels in `run.py` identify the intended defect and case before execution.
+Run `python -m benchmarks.run --output /tmp/ghoststar-measurements.json` from a clean checkout. This synthetic corpus measures observable decisions at a payment boundary. It requires no provider, network access or API key. The control expects confirmation. Four one-fault cases expect human review after a timeout, rate limit, malformed result or empty result. The independent labels in `run.py` identify the intended defect and case before execution.
 
 Each trial executes the synchronous agent in process with strict offline replay. The reference and four one-defect variants receive identical fixtures, policy and seed. The raw JSON records the full synthetic suite, labels, revision, dirty-worktree flag, interpreter, architecture, per-trial results, policy attempts, CPU time, elapsed time and peak traced Python allocation. No fixture payloads are included in attempt logs.
 
