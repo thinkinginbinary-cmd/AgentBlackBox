@@ -1,5 +1,5 @@
 """Synthetic payment decision with four independently labeled defects."""
-from agentblackbox import RecordedFailure
+from ghoststar import RecordedFailure
 
 
 def _decide(box, defect=None):

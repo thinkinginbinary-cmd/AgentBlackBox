@@ -6,8 +6,8 @@ import re
 from tempfile import TemporaryDirectory
 import unittest
 
-from agentblackbox.cli import main
-from agentblackbox.studio import write_studio
+from ghoststar.cli import main
+from ghoststar.studio import write_studio
 
 
 class StudioTests(unittest.TestCase):

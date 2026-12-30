@@ -6,10 +6,10 @@ import importlib
 import json
 from pathlib import Path
 
-from . import BlackBox, Divergence, PolicyViolation, RecordedFailure, canonical, snapshot
+from . import Ghoststar, Divergence, PolicyViolation, RecordedFailure, canonical, snapshot
 from ._redaction import key_set, redact
 from ._trace import _unique
-from .asyncio import AsyncBlackBox
+from .asyncio import AsyncGhoststar
 
 
 def validate_suite(suite):
@@ -48,7 +48,7 @@ def validate_suite(suite):
 
 def from_recording(path, *, name, expected_output, integrity_key=None, redact_keys=()):
     """Generate an editable single-scenario suite from a complete recording."""
-    box = BlackBox(path, "replay", integrity_key=integrity_key)
+    box = Ghoststar(path, "replay", integrity_key=integrity_key)
     calls = [{k: snapshot(v) for k, v in e.items() if k in {"name", "input", "output", "error"}} for e in box.events]
     suite = {"schema": 1, "scenarios": [{"name": name, "calls": calls, "expect": {"output": expected_output}}]}
     return _prepare_suite(suite, key_set(redact_keys))
@@ -125,14 +125,14 @@ def _report(results):
 
 
 def _run_case(scenario, agent, policy, result, keys, classify_error=None):
-    with _scenario_case(scenario, BlackBox, policy, result, keys, classify_error) as (box, compare):
+    with _scenario_case(scenario, Ghoststar, policy, result, keys, classify_error) as (box, compare):
         with box:
             output = agent(box)
         compare(output)
 
 
 async def _run_async_case(scenario, agent, policy, result, keys, classify_error=None):
-    with _scenario_case(scenario, AsyncBlackBox, policy, result, keys, classify_error) as (box, compare):
+    with _scenario_case(scenario, AsyncGhoststar, policy, result, keys, classify_error) as (box, compare):
         async with box:
             output = await agent(box)
         compare(output)
@@ -190,7 +190,7 @@ def resolve_agent(reference):
 def main(argv=None, *, prog=None):
     parser = argparse.ArgumentParser(prog=prog, description="Run strict offline agent reliability scenarios")
     parser.add_argument("suite")
-    parser.add_argument("--agent", required=True, help="Trusted Python module:function accepting a BlackBox")
+    parser.add_argument("--agent", required=True, help="Trusted Python module:function accepting a Ghoststar")
     parser.add_argument("--async-agent", action="store_true", help="Await the trusted agent for each scenario")
     parser.add_argument("--jobs", type=int, default=1, help="Maximum concurrent async scenarios (default 1)")
     parser.add_argument("--redact-key", action="append", default=[], help="Mask this payload field at any depth (repeatable)")

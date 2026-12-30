@@ -1,6 +1,6 @@
 # Command-line reference
 
-Run `agentblackbox COMMAND --help` for all flags. Exit 0 indicates success. Replay uses exit 1 for a failing report. Exit 2 indicates a usage, configuration or artifact error.
+Run `ghoststar COMMAND --help` for all flags. Exit 0 indicates success. Replay uses exit 1 for a failing report. Exit 2 indicates a usage, configuration or artifact error.
 
 | Command | Inputs and output |
 | --- | --- |

@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from agentblackbox.isolation import run_suite_isolated
+from ghoststar.isolation import run_suite_isolated
 
 
 def cases(*names):
@@ -57,7 +57,7 @@ class WorkerLimitTests(unittest.TestCase):
         self.assertEqual((result["reason"], result["consumed"]), ("worker_memory_limit", 0))
 
     def test_invalid_budgets_rejected_before_launch(self):
-        with patch("agentblackbox.isolation.subprocess.Popen") as launch:
+        with patch("ghoststar.isolation.subprocess.Popen") as launch:
             for option in ("memory_mib", "disk_mib"):
                 for value in (0, -1, True, 0.5, sys.maxsize):
                     with self.subTest(option=option, value=value), self.assertRaises(ValueError):
@@ -69,7 +69,7 @@ class WorkerLimitTests(unittest.TestCase):
     def test_trusted_worker_cannot_raise_inherited_ceiling(self):
         source = """
 import resource
-from agentblackbox.isolation import _cap_resource
+from ghoststar.isolation import _cap_resource
 resource.setrlimit(resource.RLIMIT_AS, (128 * 1024**2, 160 * 1024**2))
 _cap_resource(resource.RLIMIT_AS, 256 * 1024**2)
 assert resource.getrlimit(resource.RLIMIT_AS) == (128 * 1024**2,) * 2
@@ -78,7 +78,7 @@ assert resource.getrlimit(resource.RLIMIT_AS) == (128 * 1024**2,) * 2
 
     def test_missing_scratch_launcher_fails_closed(self):
         marker = self.root / "imported"
-        with patch("agentblackbox.isolation.shutil.which", return_value=None):
+        with patch("ghoststar.isolation.shutil.which", return_value=None):
             report = self.run_case(f"open({str(marker)!r}, 'x').close()", cases("missing"))
         self.assertFalse(marker.exists())
         self.assertEqual(report["results"][0]["reason"], "worker_restrictions_unavailable")
@@ -92,7 +92,7 @@ class RestrictedQuotaTests(unittest.TestCase):
             Path(directory, "agent.py").write_text('def agent(box): return box.call("which", {})')
             result = run_suite_isolated(cases("probe"), "agent:agent", agent_root=directory)
         reason = result["results"][0]["reason"]
-        if reason == "worker_restrictions_unavailable" and not os.environ.get("ABB_REQUIRE_RESTRICTED_WORKERS"):
+        if reason == "worker_restrictions_unavailable" and not os.environ.get("GHOSTSTAR_REQUIRE_RESTRICTED_WORKERS"):
             raise unittest.SkipTest("Restricted scratch backend unavailable")
         if not result["passed"]:
             raise AssertionError(f"Restricted worker preflight failed: {reason}")
@@ -121,7 +121,7 @@ async def agent(box):
 """)
             suite = root / "suite.json"
             suite.write_text(json.dumps(cases("memory", "disk", "sparse", "healthy")))
-            result = subprocess.run([sys.executable, "-m", "agentblackbox.scenario", str(suite),
+            result = subprocess.run([sys.executable, "-m", "ghoststar.scenario", str(suite),
                                      "--agent", "agent:agent", "--agent-root", str(root),
                                      "--isolated", "--async-agent", "--memory-mib", "96", "--disk-mib", "2"],
                                     capture_output=True, text=True, timeout=30)
@@ -147,13 +147,13 @@ class SupervisorAuditTests(unittest.TestCase):
             self.assertTrue(report["passed"], report)
 
     def test_already_reaped_leader_is_not_signalled(self):
-        from agentblackbox.isolation import _run_worker
+        from ghoststar.isolation import _run_worker
 
         def reap(pid, timeout):
             os.waitpid(pid, 0)
             raise ChildProcessError
 
         request = {"restricted": False, "root": ".", "agent": "unknown:missing"}
-        with patch("agentblackbox.isolation._wait_for_exit", reap), patch("os.killpg") as signal_group:
+        with patch("ghoststar.isolation._wait_for_exit", reap), patch("os.killpg") as signal_group:
             self.assertEqual(_run_worker(request, 2, 0, 0), ("worker_error", None))
             signal_group.assert_not_called()

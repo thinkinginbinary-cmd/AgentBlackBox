@@ -7,9 +7,9 @@ from tempfile import TemporaryDirectory
 
 from playwright.sync_api import expect, sync_playwright
 
-from agentblackbox import BlackBox, RecordedFailure
-from agentblackbox.scenario import load_suite
-from agentblackbox.studio import write_studio
+from ghoststar import Ghoststar, RecordedFailure
+from ghoststar.scenario import load_suite
+from ghoststar.studio import write_studio
 
 
 def exercise(page, folder, screenshots):
@@ -40,7 +40,7 @@ def exercise(page, folder, screenshots):
     expect(page.locator("#details")).to_contain_text("Unsigned · engine validated")
 
     trace_path = folder / "imported.jsonl"
-    with BlackBox(trace_path, "record") as box:
+    with Ghoststar(trace_path, "record") as box:
         box.call("<em>literal name</em>", {"key": "private-value"}, lambda: {"response": "private-output"})
         try:
             box.call("network boundary", {}, lambda: (_ for _ in ()).throw(TimeoutError("private-error")))
@@ -67,7 +67,7 @@ def exercise(page, folder, screenshots):
 
     key = b"x" * 32
     signed = folder / "signed.jsonl"
-    with BlackBox(signed, "record", integrity_key=key) as box:
+    with Ghoststar(signed, "record", integrity_key=key) as box:
         box.call("signed boundary", {}, lambda: None)
     page.locator("#files").set_input_files(signed)
     expect(page.locator("#details")).to_contain_text("Signature present · unverified")

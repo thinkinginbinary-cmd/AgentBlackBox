@@ -2,8 +2,8 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from agentblackbox import BlackBox, Divergence, RecordedFailure
-from agentblackbox.scenario import run_suite, validate_suite, from_recording, load_suite, main
+from ghoststar import Ghoststar, Divergence, RecordedFailure
+from ghoststar.scenario import run_suite, validate_suite, from_recording, load_suite, main
 from examples.chaos_agent import agent
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,7 +56,7 @@ class ScenarioTests(unittest.TestCase):
     def test_export(self):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "trace.jsonl"
-            with BlackBox(path, "record") as b:
+            with Ghoststar(path, "record") as b:
                 b.call("x", {}, lambda: 3)
             data = from_recording(path, name="incident", expected_output=3)
             self.assertTrue(run_suite(data, lambda b: b.call("x", {}))["passed"])
@@ -76,10 +76,10 @@ class ScenarioTests(unittest.TestCase):
         def policy(n, a): raise RecordedFailure("denied")
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "trace.jsonl"
-            with self.assertRaises(Divergence), BlackBox(path, "record", policy=policy) as b:
+            with self.assertRaises(Divergence), Ghoststar(path, "record", policy=policy) as b:
                 with self.assertRaises(RecordedFailure):
                     b.call("x", {}, lambda: 1)
-            with self.assertRaises(Divergence): BlackBox(path, "replay")
+            with self.assertRaises(Divergence): Ghoststar(path, "replay")
 
     def test_cli(self):
         self.assertEqual(main([str(ROOT / "examples/chaos_suite.json"), "--agent", "examples.chaos_agent:agent"]), 0)

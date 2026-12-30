@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-from . import BlackBox, RecordedFailure
+from . import Ghoststar, RecordedFailure
 from .chaos import _write_new, generate, minimize
 from .scenario import from_recording, run_suite
 
@@ -41,7 +41,7 @@ def demonstrate(folder):
         charges += 1
         return {"confirmed": True}
 
-    with BlackBox(trace, "record") as box:
+    with Ghoststar(trace, "record") as box:
         output = _checkout(box, retry=True, service=charge)
     base = from_recording(trace, name="control", expected_output=output)
     suite = generate(base, seed=17, budget=24, non_repeatable=["charge"])
@@ -66,7 +66,7 @@ def demonstrate(folder):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="agentblackbox demo", description=__doc__)
+    parser = argparse.ArgumentParser(prog="ghoststar demo", description=__doc__)
     parser.add_argument("--output-dir", required=True, type=Path, help="New directory for demo artifacts")
     args = parser.parse_args(argv)
     try:

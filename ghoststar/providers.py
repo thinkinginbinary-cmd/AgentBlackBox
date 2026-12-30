@@ -39,7 +39,7 @@ def openai_responses(box, *, client=None, **request):
 
 
 async def async_openai_responses(box, *, client=None, **request):
-    """Async OpenAI Responses.create adapter for AsyncBlackBox."""
+    """Async OpenAI Responses.create adapter for AsyncGhoststar."""
     return await _acreate(box, "openai.responses.create", request,
                           None if client is None else lambda: client.responses)
 
@@ -63,6 +63,6 @@ def anthropic_messages(box, *, client=None, **request):
 
 
 async def async_anthropic_messages(box, *, client=None, **request):
-    """Async Anthropic Messages.create adapter for AsyncBlackBox."""
+    """Async Anthropic Messages.create adapter for AsyncGhoststar."""
     return await _acreate(box, "anthropic.messages.create", request,
                           None if client is None else lambda: client.messages)

@@ -5,9 +5,9 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock, Mock
 
-from agentblackbox import BlackBox, Divergence, RecordedFailure
-from agentblackbox.asyncio import AsyncBlackBox
-from agentblackbox import providers
+from ghoststar import Ghoststar, Divergence, RecordedFailure
+from ghoststar.asyncio import AsyncGhoststar
+from ghoststar import providers
 
 
 class ProviderTests(unittest.TestCase):
@@ -29,18 +29,18 @@ class ProviderTests(unittest.TestCase):
                     return SimpleNamespace(responses=endpoint, messages=endpoint,
                                            chat=SimpleNamespace(completions=endpoint))
                 adapter = getattr(providers, name)
-                with BlackBox(path / "sync", "record") as box:
+                with Ghoststar(path / "sync", "record") as box:
                     self.assertEqual(adapter(box, client=client(sync_endpoint), **request), payload)
-                with BlackBox(path / "sync", "replay") as box:
+                with Ghoststar(path / "sync", "replay") as box:
                     self.assertEqual(adapter(box, client=object(), **request), payload)
                 sync_endpoint.create.assert_called_once_with(**request)
                 result.model_dump.assert_called_once_with(mode="json", by_alias=True)
 
                 async def run():
                     adapter = getattr(providers, "async_" + name)
-                    async with AsyncBlackBox(path / "async", "record") as box:
+                    async with AsyncGhoststar(path / "async", "record") as box:
                         self.assertEqual(await adapter(box, client=client(async_endpoint), **request), payload)
-                    async with AsyncBlackBox(path / "async", "replay") as box:
+                    async with AsyncGhoststar(path / "async", "replay") as box:
                         self.assertEqual(await adapter(box, **request), payload)
                 asyncio.run(run())
                 async_endpoint.create.assert_awaited_once_with(**request)
@@ -49,11 +49,11 @@ class ProviderTests(unittest.TestCase):
         client = SimpleNamespace(messages=SimpleNamespace(create=Mock(side_effect=TimeoutError("private"))))
         with TemporaryDirectory() as folder:
             path = Path(folder) / "provider"
-            with self.assertRaisesRegex(RecordedFailure, "^TimeoutError$"), BlackBox(path, "record") as box:
+            with self.assertRaisesRegex(RecordedFailure, "^TimeoutError$"), Ghoststar(path, "record") as box:
                 providers.anthropic_messages(box, client=client, model="test")
-            with self.assertRaisesRegex(RecordedFailure, "^TimeoutError$"), BlackBox(path, "replay") as box:
+            with self.assertRaisesRegex(RecordedFailure, "^TimeoutError$"), Ghoststar(path, "replay") as box:
                 providers.anthropic_messages(box, model="test")
-            with self.assertRaises(Divergence), BlackBox(path, "replay") as box:
+            with self.assertRaises(Divergence), Ghoststar(path, "replay") as box:
                 providers.anthropic_messages(box, model="other")
             client.messages.create.assert_called_once()
             self.assertNotIn("private", path.read_text())

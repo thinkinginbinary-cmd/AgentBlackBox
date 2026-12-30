@@ -8,7 +8,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from agentblackbox.isolation import run_suite_isolated
+from ghoststar.isolation import run_suite_isolated
 
 
 def suite(*values):
@@ -39,13 +39,13 @@ def agent(box):
     calls += 1
     value = box.call("read", {}, lambda: 1/0)
     assert calls == 1 and Path.cwd() == Path.home()
-    assert "ABB_PARENT_SECRET" not in os.environ
+    assert "GHOSTSTAR_PARENT_SECRET" not in os.environ
     assert os.getpid() != value
     with Path("marker").open("x") as stream:
         stream.write("one worker")
     return value
 """)
-        with patch.dict(os.environ, ABB_PARENT_SECRET="credential"):
+        with patch.dict(os.environ, GHOSTSTAR_PARENT_SECRET="credential"):
             report = self.execute(suite(os.getpid(), os.getpid()))
         self.assertTrue(report["passed"], report)
         self.assertFalse((self.root / "marker").exists())
@@ -113,7 +113,7 @@ async def agent(box):
         fixture = self.root / "suite.json"
         fixture.write_text(json.dumps(suite({"token": "original credential"})))
         env = dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[1]))
-        invocation = subprocess.run([sys.executable, "-m", "agentblackbox.scenario", str(fixture),
+        invocation = subprocess.run([sys.executable, "-m", "ghoststar.scenario", str(fixture),
                                      "--agent", "sample_agent:agent", "--async-agent", "--process-only",
                                      "--redact-key", "token"], cwd=self.root, env=env, capture_output=True,
                                     text=True, check=True)

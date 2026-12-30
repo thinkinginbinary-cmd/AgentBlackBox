@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from agentblackbox.cli import main
+from ghoststar.cli import main
 
 
 class ProductCLITests(unittest.TestCase):
@@ -16,7 +16,7 @@ class ProductCLITests(unittest.TestCase):
             fixture = str(root / "regression.json")
             self.assertEqual(main(["inspect", str(root / "checkout.jsonl")]), 0)
             self.assertEqual(main([str(root / "checkout.jsonl")]), 0)
-            agent = "agentblackbox._demo:"
+            agent = "ghoststar._demo:"
             self.assertEqual(main(["replay", fixture, "--agent", agent + "defective"]), 1)
             self.assertEqual(main(["replay", fixture, "--agent", agent + "corrected"]), 0)
             source = json.loads(Path(fixture).read_text())

@@ -6,8 +6,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from agentblackbox import RecordedFailure
-from agentblackbox.scenario import main, run_suite_async
+from ghoststar import RecordedFailure
+from ghoststar.scenario import main, run_suite_async
 
 
 def cases(*scenarios):

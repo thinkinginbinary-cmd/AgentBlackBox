@@ -5,9 +5,9 @@ import random
 import tempfile
 import unittest
 
-from agentblackbox import BlackBox, RecordedFailure, canonical
-from agentblackbox.chaos import generate, main, minimize
-from agentblackbox.scenario import run_suite, validate_suite
+from ghoststar import Ghoststar, RecordedFailure, canonical
+from ghoststar.chaos import generate, main, minimize
+from ghoststar.scenario import run_suite, validate_suite
 
 
 def baseline():
@@ -97,7 +97,7 @@ class ChaosTests(unittest.TestCase):
     def test_recording_to_sanitized_portable_artifact(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            with BlackBox(root / "trace", "record") as box:
+            with Ghoststar(root / "trace", "record") as box:
                 box.call("read", {"token": "credential"}, lambda: {"token": "credential"})
             (root / "expect").write_text('{"token":"credential"}')
             args = ["generate", str(root / "trace"), "--expect", str(root / "expect"), "--output",

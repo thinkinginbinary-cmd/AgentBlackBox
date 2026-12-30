@@ -4,10 +4,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import AsyncMock, Mock
 
-from agentblackbox import Divergence, PolicyViolation, RecordedFailure
-from agentblackbox.asyncio import AsyncBlackBox
-from agentblackbox.mcp import call_tool
-from agentblackbox.scenario import from_recording, run_suite_async
+from ghoststar import Divergence, PolicyViolation, RecordedFailure
+from ghoststar.asyncio import AsyncGhoststar
+from ghoststar.mcp import call_tool
+from ghoststar.scenario import from_recording, run_suite_async
 
 
 class MCPTests(unittest.IsolatedAsyncioTestCase):
@@ -19,12 +19,12 @@ class MCPTests(unittest.IsolatedAsyncioTestCase):
     async def test_transport_error_and_policy(self):
         session = AsyncMock()
         session.call_tool.side_effect = OSError("private transport detail")
-        async with AsyncBlackBox(self.path, "record") as box:
+        async with AsyncGhoststar(self.path, "record") as box:
             with self.assertRaisesRegex(RecordedFailure, "OSError"):
                 await call_tool(box, "catalog", "lookup", {}, session=session)
         self.assertNotIn("private transport detail", self.path.read_text())
         with self.assertRaises(PolicyViolation):
-            async with AsyncBlackBox(self.path, "replay", policy=lambda n, a: False) as box:
+            async with AsyncGhoststar(self.path, "replay", policy=lambda n, a: False) as box:
                 await call_tool(box, "catalog", "lookup", {}, session=session)
         session.call_tool.assert_awaited_once()
 
@@ -32,12 +32,12 @@ class MCPTests(unittest.IsolatedAsyncioTestCase):
         result = {"content": [], "isError": True}
         session = AsyncMock()
         session.call_tool.return_value = Mock(model_dump=Mock(return_value=result))
-        async with AsyncBlackBox(self.path, "record") as box:
+        async with AsyncGhoststar(self.path, "record") as box:
             self.assertEqual(await call_tool(box, "inventory", "get", {}, session=session), result)
-        async with AsyncBlackBox(self.path, "replay") as box:
+        async with AsyncGhoststar(self.path, "replay") as box:
             self.assertEqual(await call_tool(box, "inventory", "get", {}), result)
         with self.assertRaises(Divergence):
-            async with AsyncBlackBox(self.path, "replay") as box:
+            async with AsyncGhoststar(self.path, "replay") as box:
                 await call_tool(box, "billing", "get", {}, session=session)
         session.call_tool.assert_awaited_once()
 
@@ -60,11 +60,11 @@ class MCPTests(unittest.IsolatedAsyncioTestCase):
 
         key = bytes(range(32))
         async with create_connected_server_and_client_session(server) as session:
-            async with AsyncBlackBox(self.path, "record", integrity_key=key) as box:
+            async with AsyncGhoststar(self.path, "record", integrity_key=key) as box:
                 self.assertEqual(await agent(box, session), "available")
                 invalid = await call_tool(box, "inventory", "lookup", {}, session=session)
                 self.assertTrue(invalid["isError"])
-        async with AsyncBlackBox(self.path, "replay", integrity_key=key) as box:
+        async with AsyncGhoststar(self.path, "replay", integrity_key=key) as box:
             self.assertEqual(await agent(box), "available")
             self.assertEqual(await call_tool(box, "inventory", "lookup", {}), invalid)
         suite = from_recording(self.path, name="unavailable", expected_output="manual_review",

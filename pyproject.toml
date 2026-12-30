@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "agentblackbox"
+name = "ghoststar"
 version = "0.6.0rc1"
 description = "Explicit boundary recording and offline replay for Python agents"
 requires-python = ">=3.10"
@@ -13,15 +13,16 @@ dependencies = []
 readme = "README.md"
 
 [project.scripts]
-agentblackbox = "agentblackbox.cli:main"
-agentblackbox-test = "agentblackbox.scenario:main"
-agentblackbox-chaos = "agentblackbox.chaos:main"
+ghoststar = "ghoststar.cli:main"
+ghoststar-py = "ghoststar.cli:main"
+ghoststar-test = "ghoststar.scenario:main"
+ghoststar-chaos = "ghoststar.chaos:main"
 
 [tool.setuptools.packages.find]
-include = ["agentblackbox*"]
+include = ["ghoststar*"]
 
 [project.optional-dependencies]
 mcp = ["mcp>=1.26,<2"]
 
 [tool.setuptools.package-data]
-"agentblackbox.studio" = ["*.html", "*.css", "*.js"]
+"ghoststar.studio" = ["*.html", "*.css", "*.js"]

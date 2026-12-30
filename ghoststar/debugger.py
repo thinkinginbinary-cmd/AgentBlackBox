@@ -49,7 +49,7 @@ def write_debugger(events, destination, *, baseline=None):
     page = """<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>AgentBlackBox trace debugger</title><style>
+<title>Ghoststar trace debugger</title><style>
 *{box-sizing:border-box}body{max-width:54rem;margin:3rem auto;padding:0 1.25rem;
 font:1rem/1.6 system-ui,sans-serif;color:#202a35;background:#f7f8fa}
 details{background:white;border:1px solid #cbd2d9;border-radius:.35rem;margin:.5rem 0;padding:.65rem 1rem}

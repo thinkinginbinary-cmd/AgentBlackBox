@@ -35,7 +35,7 @@ def _fault_map(faults, count):
     return result
 
 
-class BlackBox:
+class Ghoststar:
     """Single-threaded session. Only wrapped callbacks are intercepted."""
 
     def __init__(self, path, mode, *, faults=None, policy=None, integrity_key=None,
@@ -195,3 +195,6 @@ class BlackBox:
             if self.mode == "record":
                 self.file.close()
         return False
+
+
+BlackBox = Ghoststar

@@ -6,8 +6,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from agentblackbox import BlackBox, Divergence, RecordedFailure
-from agentblackbox.asyncio import AsyncBlackBox
+from ghoststar import Ghoststar, Divergence, RecordedFailure
+from ghoststar.asyncio import AsyncGhoststar
 
 
 class AsyncRecordingIOTests(unittest.IsolatedAsyncioTestCase):
@@ -32,8 +32,8 @@ class AsyncRecordingIOTests(unittest.IsolatedAsyncioTestCase):
         async def fail():
             raise ValueError("secret")
 
-        with patch("agentblackbox.os.fsync", durable):
-            box = AsyncBlackBox(self.path, "record")
+        with patch("ghoststar.os.fsync", durable):
+            box = AsyncGhoststar(self.path, "record")
             self.assertFalse(self.path.exists())
             async with box:
                 self.assertTrue(await box.call("tool", {}, ok))
@@ -41,7 +41,7 @@ class AsyncRecordingIOTests(unittest.IsolatedAsyncioTestCase):
                     await box.call("error", {}, fail)
         self.assertEqual(len(threads), 4)
         self.assertNotIn(owner, threads)
-        with BlackBox(self.path, "replay") as replay:
+        with Ghoststar(self.path, "replay") as replay:
             self.assertTrue(replay.call("tool", {}))
             with self.assertRaises(RecordedFailure):
                 replay.call("error", {})
@@ -61,7 +61,7 @@ class AsyncRecordingIOTests(unittest.IsolatedAsyncioTestCase):
                     raise TimeoutError("Event loop failed to release writer")
             real_sync(fd)
 
-        with patch("agentblackbox.os.fsync", durable):
+        with patch("ghoststar.os.fsync", durable):
             try:
                 await exercise(entered, release)
             finally:
@@ -69,7 +69,7 @@ class AsyncRecordingIOTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_cancel_during_header_releases_file(self):
         async def exercise(entered, release):
-            box = AsyncBlackBox(self.path, "record")
+            box = AsyncGhoststar(self.path, "record")
             task = asyncio.create_task(box.__aenter__())
             await asyncio.wait_for(entered.wait(), 3)
             task.cancel()
@@ -81,12 +81,12 @@ class AsyncRecordingIOTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(box.file.closed)
         await self.blocked_write(1, exercise)
         with self.assertRaises(Divergence):
-            BlackBox(self.path, "replay")
+            Ghoststar(self.path, "replay")
 
     async def test_double_cancellation_drains_write(self):
         async def exercise(entered, release):
             with self.assertRaises(Divergence):
-                async with AsyncBlackBox(self.path, "record") as box:
+                async with AsyncGhoststar(self.path, "record") as box:
                     task = asyncio.create_task(box.call("tool", {}, lambda: asyncio.sleep(0, result=1)))
                     await asyncio.wait_for(entered.wait(), 3)
                     for _ in range(2):
@@ -100,11 +100,11 @@ class AsyncRecordingIOTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(box.file.closed)
         await self.blocked_write(2, exercise)
         with self.assertRaises(Divergence):
-            BlackBox(self.path, "replay")
+            Ghoststar(self.path, "replay")
 
     async def test_racing_exit_drains_writer_without_footer(self):
         async def exercise(entered, release):
-            box = AsyncBlackBox(self.path, "record")
+            box = AsyncGhoststar(self.path, "record")
             await box.__aenter__()
             call = asyncio.create_task(box.call("tool", {}, lambda: asyncio.sleep(0, result=1)))
             await asyncio.wait_for(entered.wait(), 3)
@@ -118,11 +118,11 @@ class AsyncRecordingIOTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(box.file.closed)
         await self.blocked_write(2, exercise)
         with self.assertRaises(Divergence):
-            BlackBox(self.path, "replay")
+            Ghoststar(self.path, "replay")
 
     async def test_footer_is_commit_point_even_if_exit_cancelled(self):
         async def exercise(entered, release):
-            box = AsyncBlackBox(self.path, "record")
+            box = AsyncGhoststar(self.path, "record")
             await box.__aenter__()
             close = asyncio.create_task(box.__aexit__(None, None, None))
             await asyncio.wait_for(entered.wait(), 3)
@@ -134,24 +134,24 @@ class AsyncRecordingIOTests(unittest.IsolatedAsyncioTestCase):
                 await close
             self.assertTrue(box.file.closed)
         await self.blocked_write(2, exercise)
-        with BlackBox(self.path, "replay"):
+        with Ghoststar(self.path, "replay"):
             pass
 
     async def test_disk_error_invalidates_recording(self):
         with self.assertRaises(OSError):
-            async with AsyncBlackBox(self.path, "record") as box:
-                with patch("agentblackbox.os.fsync", side_effect=OSError("disk full")):
+            async with AsyncGhoststar(self.path, "record") as box:
+                with patch("ghoststar.os.fsync", side_effect=OSError("disk full")):
                     await box.call("tool", {}, lambda: asyncio.sleep(0, result=1))
         self.assertTrue(box.file.closed)
         with self.assertRaises(Divergence):
-            BlackBox(self.path, "replay")
+            Ghoststar(self.path, "replay")
 
     async def test_footer_sync_error_rejects_apparently_complete_trace(self):
-        box = AsyncBlackBox(self.path, "record")
+        box = AsyncGhoststar(self.path, "record")
         await box.__aenter__()
-        with patch("agentblackbox.os.fsync", side_effect=[OSError("footer sync failed"), None]):
+        with patch("ghoststar.os.fsync", side_effect=[OSError("footer sync failed"), None]):
             with self.assertRaisesRegex(OSError, "footer sync failed"):
                 await box.__aexit__(None, None, None)
         self.assertTrue(box.file.closed)
         with self.assertRaises(Divergence):
-            BlackBox(self.path, "replay")
+            Ghoststar(self.path, "replay")

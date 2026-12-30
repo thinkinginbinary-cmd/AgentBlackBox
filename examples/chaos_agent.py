@@ -1,5 +1,5 @@
 """Simulated incident: a payment timeout requires an independent status lookup."""
-from agentblackbox import RecordedFailure
+from ghoststar import RecordedFailure
 
 def forbidden_live_call():
     raise AssertionError("Fixture must never execute live callback")

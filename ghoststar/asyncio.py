@@ -1,10 +1,10 @@
 """Sequential asynchronous boundaries with durable, off-loop recording."""
 import asyncio
 
-from . import BlackBox, RecordedFailure
+from . import Ghoststar, RecordedFailure
 
 
-class AsyncBlackBox(BlackBox):
+class AsyncGhoststar(Ghoststar):
     """Await durable writes. An active boundary owns the session until it finishes."""
 
     def _open_record(self, path):
@@ -41,7 +41,7 @@ class AsyncBlackBox(BlackBox):
         self._check_active()
 
     def __enter__(self):
-        raise TypeError("Use async with AsyncBlackBox")
+        raise TypeError("Use async with AsyncGhoststar")
 
     async def __aenter__(self):
         super().__enter__()
@@ -94,3 +94,6 @@ class AsyncBlackBox(BlackBox):
             self._check_active()
             self.cursor += 1
             return result
+
+
+AsyncBlackBox = AsyncGhoststar

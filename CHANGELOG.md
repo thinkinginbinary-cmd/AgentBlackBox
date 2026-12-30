@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Renamed AgentBlackBox to Ghoststar. Existing recordings remain readable.
+
 ## 0.6.0rc1
 
 - Add AgentBlackBox Studio, a standalone offline workstation with trace search, event inspection, sequence-aligned comparisons and benchmark exploration.

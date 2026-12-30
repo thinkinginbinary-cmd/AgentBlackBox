@@ -117,7 +117,7 @@ function parseJSON(text) {
         });
         return {kind: "fixture", cases};
     }
-    throw new Error("Choose an AgentBlackBox benchmark, scenario fixture, report or JSONL trace.");
+    throw new Error("Choose an Ghoststar benchmark, scenario fixture, report or JSONL trace.");
 }
 
 function metadata(value) {
@@ -258,7 +258,7 @@ function renderTrace() {
     if (!trace) {
         put("timeline");
         const prompt = node("div", null, "empty");
-        prompt.append(node("h2", "Open an execution trace"), node("p", "Import a local AgentBlackBox JSONL recording to inspect its boundaries."));
+        prompt.append(node("h2", "Open an execution trace"), node("p", "Import a local Ghoststar JSONL recording to inspect its boundaries."));
         prompt.append(button("Import a trace", () => $("files").click()));
         put("events", prompt);
         return;
@@ -547,7 +547,7 @@ function renderResults() {
 function renderBench() {
     const runs = state.artifacts.filter(item => item.kind === "benchmark");
     if (!runs.length) {
-        put("benchmarks", empty("Import benchmark JSON produced by agentblackbox benchmark."));
+        put("benchmarks", empty("Import benchmark JSON produced by ghoststar benchmark."));
         return;
     }
     const maximum = Math.max(1, ...runs.flatMap(run => ["direct", "record", "replay"].map(key => run.timings[key])));
